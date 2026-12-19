@@ -60,10 +60,13 @@
     try {
       await wallet.request({method:'wallet_switchEthereumChain',params:[{chainId:MONAD.chainId}]})
     } catch (e) {
-      const code = e?.code ?? e?.data?.originalError?.code
-      if (code === 4001) throw new Error('Monad Testnet ağına geçişi cüzdanda onayla.')
-      if (code !== 4902 && code !== -32603) throw e
+      const nested = e?.data?.originalError
+      const reason = (e?.code == null || e.code === -32603) && nested?.code != null ? nested : e
+      if (reason?.code !== 4902) throw reason
       await wallet.request({method:'wallet_addEthereumChain',params:[MONAD]})
+      if (Number(await wallet.request({method:'eth_chainId'})) !== 10143) {
+        await wallet.request({method:'wallet_switchEthereumChain',params:[{chainId:MONAD.chainId}]})
+      }
     }
     n = Number(await wallet.request({method:'eth_chainId'}))
     check(testChain(n), 'Monad Testnet (10143) ağına geç.')
@@ -234,7 +237,6 @@
   async function load(address,hashA,hashB) {
     check(!busy,'Bekleyen işlemi tamamla.')
     const s = session, r = {address:E.getAddress(address),...hashes(hashA,hashB)}
-    current = null
     const result = await inspect(s,r)
     check(!busy && s === session,'Tur değişti. Yeniden yükle.')
     current = r
