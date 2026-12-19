@@ -1,0 +1,40 @@
+<!doctype html><html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111212">
+<title>MATCHCUT — Kâğıt Uçak</title><link rel="icon" href="logo.svg"><link href="font.css" rel="stylesheet"><link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="wrap row"><a href="./" class="brand"><img src="logo.svg" alt="">MATCHCUT</a><nav class="row"><button id="how" data-en="How it works">Nasıl çalışır?</button><button id="lang">EN</button><button class="pill" id="network"><i></i><span id="net">Monad Testnet</span><span>↗</span></button></nav></div></header>
+<main class="wrap">
+<div class="heading"><div><div class="eyebrow"><span class="dot"></span> <span data-en="SHORT FILM">KISA FİLM</span> <span class="slash">/</span> <span id="chapterTitle" data-en="EPISODE 01">BÖLÜM 01</span></div>
+<h1 data-en="Paper Plane">Kâğıt Uçak</h1></div>
+<div id="stats"><div><span class="micro" data-en="ROUND">TUR</span><b id="status"></b></div><div><span class="micro" data-en="PRIZE">ÖDÜL</span><b id="prize"></b></div><div><span class="micro" data-en="BALLOTS">OY</span><b id="ballots"></b></div></div></div>
+<div id="layout">
+<section id="screen"><div id="player" tabindex="0" role="group" aria-label="Film">
+<video muted playsinline preload="auto" id="intro" src="intro.mp4" poster="intro.jpg"></video>
+<video hidden muted playsinline preload="auto" id="city" src="city.mp4" poster="city.jpg"></video>
+<video hidden muted playsinline preload="auto" id="sea" src="sea.mp4" poster="sea.jpg"></video>
+<div id="shade"></div>
+<div id="scene" class="micro">01 &nbsp; / &nbsp; KAYSERİ</div>
+<button id="play" aria-label="Play / Pause"><svg viewBox="0 0 24 24"><path d="M7 3 22 12 7 21Z"/></svg></button>
+<div class="tools row"><button id="smallPlay" aria-label="Play / Pause">▶</button><span id="clock">00:00</span><input type="range" id="seek" min="0" max="5" value="0" step=".01" aria-label="Timeline"><span id="length">00:05</span><button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>
+<div id="branch" hidden><button type="button" id="nextA"></button><button type="button" id="nextB"></button></div>
+<div id="end" hidden></div></div>
+<div id="route" hidden></div>
+<div class="caption row"><span id="captionTitle" data-en="Opening · Kayseri, Türkiye">Açılış · Kayseri, Türkiye</span><button id="restart" data-en="↺  Opening">↺ &nbsp;Açılışa dön</button></div>
+</section>
+<aside>
+<h2 id="question" data-en="Where to next?">Sırada neresi var?</h2>
+<p id="lead" data-en="Watch both cuts. Choose how the film continues.">İki devamı izle, filme hangi sahnenin gireceğini seç.</p>
+<div class="picks">
+<button class="choice" id="A" aria-pressed="false"><span class="thumb"><img src="city.jpg" alt=""><em>A</em><small>0:05</small></span><span class="desc"><strong data-en="Tokyo nights">Tokyo geceleri</strong><span data-en="Tokyo, Japan">Tokyo, Japonya</span><span id="scoreA"></span></span><span class="circle" aria-hidden="true">▶</span></button>
+<button class="choice" id="B" aria-pressed="false"><span class="thumb"><img src="sea.jpg" alt=""><em>B</em><small>0:05</small></span><span class="desc"><strong data-en="Folded waves">Kâğıttan tekne</strong><span data-en="Aegean Sea">Ege Denizi</span><span id="scoreB"></span></span><span class="circle" aria-hidden="true">▶</span></button>
+</div>
+<div id="voteBar"><div class="ballot row" id="ballot" hidden><span id="selection" aria-live="polite"></span><span id="ballotTime"></span></div>
+<button id="action" class="primary" aria-describedby="note"></button><div class="foot" id="note" aria-live="polite"></div></div>
+</aside>
+</div>
+<div id="result" hidden></div>
+<section class="bottom row"><div><span class="baricon">///</span><b id="where"></b><span id="netnote"></span></div><div class="row"><button id="share" hidden data-en="Copy round link">Tur linkini kopyala</button><button id="more" data-en="Round details ↗">Tur kaydı ↗</button><button id="reset" hidden data-en="New rehearsal">Yeni prova</button></div></section>
+<details id="story"><summary data-en="The last frame is your first.">Son kare artık senin.</summary><p id="storyText" data-en="Start with the last frame of the opening. Make a five-second continuation in 16:9. Keep the small white plane moving from left to right. This pilot has two preselected clips and no public uploads.">Açılışın son karesini al. Küçük beyaz uçağın soldan sağa hareketini koruyarak beş saniyelik yatay bir devam çek. Bu pilot turda önceden seçilmiş iki klip var. Herkese açık klip yükleme kapalı.</p><a download href="intro.mp4" data-en="Download the opening ↓">Açılışı indir ↓</a> <a download href="last.jpg" data-en="Get the last frame ↓">Son kareyi indir ↓</a></details>
+</main>
+<dialog id="modal"><div class="row dialoghead"><h2 id="dt"></h2><button id="close" aria-label="Close">×</button></div><div id="body"></div><p class="error" id="derr" role="alert"></p></dialog>
+<div id="toast" role="alert"></div><script src="ethers.umd.min.js"></script><script src="wallet.js"></script><script src="setup.js"></script><script src="player.js"></script><script src="app.js"></script></body></html>
