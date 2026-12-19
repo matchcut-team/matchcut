@@ -1,6 +1,8 @@
 # MATCHCUT · Paper Plane
 
-**Where should the white paper plane go after New York?** The World Tour opening flies from Kayseri through Venice, Paris and London to New York in 16 seconds. Two creators take the story in different directions. A sends the plane into the lights of Tokyo. B folds it into a boat on the Aegean Sea (Ege). Each ending lasts five seconds. The winning cut completes a 21-second film.
+[Watch the film and vote](https://matchcut-team.github.io/matchcut/)
+
+**Where should the white paper plane go after New York?** The World Tour opening flies from Kayseri through Venice, Paris and London to New York in 16 seconds. Two creators take the story in different directions. A folds the plane into a bullet train in Tokyo. B folds it into a boat on the Aegean Sea (Ege). Each ending lasts five seconds. The winning cut completes a 21-second film.
 
 | Part | Duration | Route |
 | --- | --- | --- |

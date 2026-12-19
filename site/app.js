@@ -16,7 +16,7 @@
  const record=s=>'ballot.'+s.chainId+'.'+s.address+'.'+s.account
  const ballot=s=>s?.hasVoted?get(record(s)):null
  const pick=s=>s.votesA===s.votesB?null:s.votesA>s.votesB?0:1
- const name=n=>n===0?t('Tokyo geceleri','Tokyo nights'):t('Kâğıttan tekne','Folded waves')
+ const name=n=>n===0?t('Tokyo treni','Tokyo Express'):t('Kâğıttan tekne','Folded waves')
  const left=()=>state?Math.max(0,state.deadline-state.now-Math.floor((performance.now()-elapsed)/1000)):0
  function toast(s){clearTimeout(tm);txt('toast',s);tm=setTimeout(()=>txt('toast',''),4300)}
  function pop(title,markup=''){

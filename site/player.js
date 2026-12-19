@@ -36,7 +36,7 @@
   }
   function chapter(){
     const city=active===cuts[0],opening=active===intro
-    const ending=city?tr('A · Tokyo geceleri','A · Tokyo nights'):tr('B · Kâğıttan tekne','B · Folded waves')
+    const ending=city?tr('A · Tokyo treni','A · Tokyo Express'):tr('B · Kâğıttan tekne','B · Folded waves')
     if(!world()){
       label(scene,opening?tr('01  /  KAYSERİ','01  /  KAYSERI'):city?'02  /  TOKYO':tr('02  /  EGE','02  /  AEGEAN'))
       label($('captionTitle'),opening?tr('Açılış · Kayseri, Türkiye','Opening · Kayseri, Türkiye'):ending)
@@ -100,7 +100,7 @@
     end.hidden=!(finished&&credit&&next)
     if(!end.hidden){
       const name=document.createElement('strong'),by=document.createElement('small')
-      name.textContent=city?tr('Tokyo geceleri','Tokyo nights'):tr('Kâğıttan tekne','Folded waves')
+      name.textContent=city?tr('Tokyo treni','Tokyo Express'):tr('Kâğıttan tekne','Folded waves')
       by.textContent=credit.length>16?credit.slice(0,8)+'…'+credit.slice(-6):credit
       end.replaceChildren(tr('Kazanan sahne','Winning cut'),name,by)
     }
