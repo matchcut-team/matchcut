@@ -1,11 +1,12 @@
 <!doctype html><html lang="tr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111212">
-<title>MATCHCUT — Kâğıt Uçak</title><link rel="icon" href="logo.svg"><link href="font.css" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<title>MATCHCUT — Kâğıt Uçak</title><link rel="icon" href="logo.svg"><link href="font.css" rel="stylesheet"><link rel="stylesheet" href="style.css?v=5"><link rel="stylesheet" href="club.css">
 </head><body>
-<header><div class="wrap row"><a href="./" class="brand"><img src="logo.svg" alt="">MATCHCUT</a><nav class="row"><button id="how" data-en="How it works">Nasıl çalışır?</button><button id="lang">EN</button><button class="pill" id="network"><i></i><span id="net">Monad Testnet</span><span>↗</span></button></nav></div></header>
+<div id="mcNav"><button id="how" data-en="How it works">Nasıl çalışır?</button><button id="lang">EN</button><button class="pill" id="network"><i></i><span id="net">Monad Testnet</span><span>↗</span></button></div>
 <main class="wrap">
 <div class="heading"><div><div class="eyebrow"><span class="dot"></span> <span data-en="SHORT FILM">KISA FİLM</span> <span class="slash">/</span> <span id="chapterTitle" data-en="EPISODE 01">BÖLÜM 01</span></div>
 <h1 data-en="Paper Plane">Kâğıt Uçak</h1></div>
+<div id="cutStats" hidden><div><span class="micro" data-en="OPENING">AÇILIŞ</span><b>00:16</b></div><div><span class="micro" data-en="ENDINGS">FİNAL</span><b>02</b></div><div><span class="micro" data-en="FULL CUT">TAM FİLM</span><b>00:21</b></div></div>
 <div id="stats"><div><span class="micro" data-en="ROUND">TUR</span><b id="status"></b></div><div><span class="micro" data-en="PRIZE">ÖDÜL</span><b id="prize"></b></div><div><span class="micro" data-en="BALLOTS">OY</span><b id="ballots"></b></div></div></div>
 <div id="layout">
 <section id="screen"><div id="player" tabindex="0" role="group" aria-label="Film">
@@ -29,12 +30,32 @@
 <button class="choice" id="B" aria-pressed="false"><span class="thumb"><img src="sea.jpg" alt=""><em>B</em><small>0:05</small></span><span class="desc"><strong data-en="Folded waves">Kâğıttan tekne</strong><span data-en="Aegean Sea">Ege Denizi</span><span id="scoreB"></span></span><span class="circle" aria-hidden="true">▶</span></button>
 </div>
 <div id="voteBar"><div class="ballot row" id="ballot" hidden><span id="selection" aria-live="polite"></span><span id="ballotTime"></span></div>
-<button id="action" class="primary" aria-describedby="note"></button><div class="foot" id="note" aria-live="polite"></div></div>
+<button id="action" class="primary" aria-describedby="note"></button><div class="foot" id="note" aria-live="polite"></div>
+<div id="cutTools" hidden>
+<button id="saveCut" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/></svg><span id="saveLabel"></span></button>
+<button id="shareCut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l4-4 4 4m-4-4v11M6 10H4v11h16V10h-2"/></svg><span data-en="Share cut">Filmi paylaş</span></button>
+</div></div>
 </aside>
 </div>
 <div id="result" hidden></div>
-<section class="bottom row"><div><span class="baricon">///</span><b id="where"></b><span id="netnote"></span></div><div class="row"><button id="share" hidden data-en="Copy round link">Tur linkini kopyala</button><button id="more" data-en="Round details ↗">Tur kaydı ↗</button><button id="reset" hidden data-en="New rehearsal">Yeni prova</button></div></section>
+<section id="pilot" hidden>
+<a id="pilotProof" href="./?round=0x9a87B37C8EaE2c229a0d75e84ACdB94649a951fE&amp;watch=1&amp;tx=0x58df510b7ab302b1c0579a97da521771415d629a3d13ccd51334def98d4475eb">
+<img alt="" src="city.jpg" width="104" height="66">
+<span class="pilotText"><span class="micro" data-en="KAYSERI DEMO · MONAD TESTNET">KAYSERİ DEMOSU · MONAD TESTNET</span>
+<strong data-en="Tokyo won 2–1">Tokyo 2–1 kazandı</strong>
+<span data-en="3 demo wallets · 0.01 test MON paid">3 demo cüzdanı · 0,01 test MON ödendi</span></span>
+<span class="receiptLink" data-en="View receipt ↗">Makbuzu gör ↗</span></a>
+<button id="guestConnect" data-en="Host or join a round ↗">Tur aç veya katıl ↗</button>
+</section>
+<section class="bottom row" id="roundBar"><div><span class="baricon">///</span><b id="where"></b><span id="netnote"></span></div><div class="row"><button id="share" hidden data-en="Copy round link">Tur linkini kopyala</button><button id="more" data-en="Round details ↗">Tur kaydı ↗</button><button id="reset" hidden data-en="New rehearsal">Yeni prova</button></div></section>
+<section id="afterCut">
+<div class="row"><h2 data-en="Beyond the last frame">Son kareden sonra</h2><span class="micro">MATCHCUT &nbsp; / &nbsp; 01</span></div>
+<div class="cutGrid">
+<a href="explore.html"><img src="paris.jpg" alt="" loading="lazy"><span class="micro" data-en="EXPLORE">KEŞFET</span><strong data-en="Watch both cuts">İki kurguyu da izle</strong></a>
+<a href="studio.html"><img src="nyc.jpg" alt="" loading="lazy"><span class="micro" data-en="STUDIO">STÜDYO</span><strong data-en="Make your own ending">Kendi finalini kurgula</strong></a>
+<a href="profile.html"><img src="venice.jpg" alt="" loading="lazy"><span class="micro" data-en="PROFILE">PROFİL</span><strong id="myList" data-en="Your saved films">Kaydettiğin filmler</strong></a>
+</div></section>
 <details id="story"><summary data-en="The last frame is your first.">Son kare artık senin.</summary><p id="storyText" data-en="Start with the last frame of the opening. Make a five-second continuation in 16:9. Keep the small white plane moving from left to right. This pilot has two preselected clips and no public uploads.">Açılışın son karesini al. Küçük beyaz uçağın soldan sağa hareketini koruyarak beş saniyelik yatay bir devam çek. Bu pilot turda önceden seçilmiş iki klip var. Herkese açık klip yükleme kapalı.</p><a download href="intro.mp4" data-en="Download the opening ↓">Açılışı indir ↓</a> <a download href="last.jpg" data-en="Get the last frame ↓">Son kareyi indir ↓</a></details>
 </main>
 <dialog id="modal"><div class="row dialoghead"><h2 id="dt"></h2><button id="close" aria-label="Close">×</button></div><div id="body"></div><p class="error" id="derr" role="alert"></p></dialog>
-<div id="toast" role="alert"></div><script src="ethers.umd.min.js"></script><script src="wallet.js?v=4"></script><script src="setup.js"></script><script src="player.js"></script><script src="app.js?v=4"></script></body></html>
+<div id="toast" role="alert"></div><script src="ethers.umd.min.js"></script><script src="wallet.js?v=4"></script><script src="setup.js"></script><script src="player.js"></script><script src="app.js?v=5"></script><script src="club.js"></script></body></html>

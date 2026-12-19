@@ -1,0 +1,63 @@
+#mcNav{--mc-lime:#dcfc49;--mc-ink:#f5f5eb;position:relative;z-index:8;background:#111212;color:var(--mc-ink);border-bottom:1px solid #303231;font:650 14px/1.3 'Plus Jakarta Sans',Arial,sans-serif}
+#mcNav :is(a,button,summary){display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;cursor:pointer;border:0;color:inherit;padding:0;background:none;text-decoration:none;min-height:42px;white-space:nowrap;transition:background .22s,color .2s,transform .2s;box-sizing:border-box}
+#mcNav :is(a,button,summary):focus-visible{outline:3px solid #b8a1ff;outline-offset:3px}
+#mcNav :is(.mcBar,.mcLinks,.mcExtras,.mcOptions){display:flex;align-items:center}
+#mcNav .mcBar{width:min(92%,1376px);margin:auto;min-height:80px;gap:clamp(22px,3vw,56px)}
+#mcNav .mcLogo{font:italic 950 25px/1 Arial,sans-serif;letter-spacing:-1.6px;gap:7px}
+#mcNav .mcLogo img{width:36px;transition:transform .24s ease}
+#mcNav .mcLogo:hover img{transform:skewX(-10deg) translateX(3px)}
+#mcNav .mcLinks{gap:clamp(13px,1.8vw,28px);font-weight:690;font-size:14px}
+#mcNav .mcLinks a{position:relative;color:#b8bcb7}
+#mcNav .mcLinks a:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;transform:scaleX(0);background:var(--mc-lime);border-radius:4px;transition:transform .2s;transform-origin:left}
+#mcNav .mcLinks [aria-current]:after{transform:scaleX(1)}
+#mcNav .mcLinks [aria-current],#mcNav :is(.mcLinks a,button,summary):hover{color:var(--mc-lime)}
+#mcNav svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#mcNav :is(svg,.mcSpin,.mcMove){transition:transform .35s cubic-bezier(.18,.9,.25,1.4);transform-origin:center}
+#mcNav a:hover svg{transform:translateY(-2px)}
+#mcNav a:hover .mcSpin{transform:rotate(90deg)}
+#mcNav a:first-child:hover .mcMove{transform:translateX(1.5px)}
+#mcNav a:nth-child(3):hover .mcMove{transform:scaleY(-1)}
+#mcNav .mcExtras{margin-left:auto;gap:15px}
+#mcNav .mcOptions{gap:18px;font-size:13px}
+#mcNav #lang{color:#c1c5bd;font:700 13px/1 monospace;min-width:35px}
+#mcNav #network{padding:9px 14px;border:1px solid #464847;border-radius:24px;background:#1d1f1e}
+#mcNav #net{max-width:132px;overflow:hidden;text-overflow:ellipsis}
+#mcNav #network i{display:block;width:8px;height:8px;transform:rotate(45deg);border-radius:2px;background:#b8a1ff}
+#mcNav .mcUser{color:#101210;background:var(--mc-lime);border-radius:30px;padding:10px 17px;font-weight:780}
+#mcNav .mcUser:hover{background:#eaff95}
+#mcNav .mcUser span{max-width:116px;text-overflow:ellipsis;overflow:hidden}
+#mcNav .mcMenu{position:relative;display:none}
+@media(max-width:1150px){
+ #mcNav .mcMenu{display:block}
+ #mcNav summary{width:42px;border:1px solid #404340;border-radius:50%;list-style:none}
+ #mcNav summary::-webkit-details-marker{display:none}
+ #mcNav details[open] summary{color:var(--mc-lime)}
+ #mcNav .mcMenu .mcOptions{position:absolute;top:calc(100% + 9px);right:0;padding:12px 15px 15px;flex-direction:column;align-items:stretch;gap:3px;border-radius:16px;background:#202220;border:1px solid #454745;box-shadow:0 15px 36px #0008}
+ #mcNav .mcMenu:not([open]) .mcOptions{display:none}
+ #mcNav .mcMenu #how{display:flex}
+ #mcNav .mcExtras{gap:10px}
+}
+@media(max-width:830px){
+ #mcNav .mcBar{flex-wrap:wrap;gap:7px 12px;padding:13px 0 9px}
+ #mcNav .mcLinks{order:3;width:100%;gap:10px;justify-content:space-around}
+ #mcNav .mcLinks a{flex:1;font-size:13px}
+ #mcNav .mcExtras{gap:7px}
+ #mcNav .mcLogo{font-size:21px;letter-spacing:-1.4px}
+ #mcNav .mcLogo img{width:30px}
+ #mcNav .mcUser{padding:9px 13px;font-size:13px}
+ #mcNav .mcUser span{max-width:clamp(60px,21vw,125px)}
+ #mcNav .mcMenu .mcOptions{right:-30px}
+}
+@media(max-width:460px){
+ #mcNav .mcLogo{font-size:18px}
+ #mcNav .mcLogo img{width:25px}
+ #mcNav .mcExtras{gap:5px}
+ #mcNav .mcUser{padding:8px 11px}
+ #mcNav .mcMenu summary{width:38px;min-height:38px}
+ #mcNav .mcMenu~.mcUser svg{display:none}
+ #mcNav #lang{min-width:30px}
+ #mcNav .mcLinks svg{width:16px}
+ #mcNav .mcLinks a{gap:5px}
+}
+@media(max-width:350px){#mcNav .mcBar{column-gap:4px}#mcNav .mcLogo{font-size:16px;gap:5px}#mcNav .mcLogo img{width:22px}#mcNav .mcUser{font-size:12px;padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){#mcNav *{transition:none!important}}

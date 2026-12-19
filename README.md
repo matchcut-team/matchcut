@@ -1,64 +1,51 @@
 # MATCHCUT · Paper Plane
 
-[Watch the film and vote](https://matchcut-team.github.io/matchcut/) · [72-second narrated demo (local rehearsal)](https://matchcut-team.github.io/matchcut/demo.html) · [FAQ (TR)](https://matchcut-team.github.io/matchcut/soru-cevap.html)
+[Watch the winning film and check the receipt](https://matchcut-team.github.io/matchcut/?round=0x9a87B37C8EaE2c229a0d75e84ACdB94649a951fE&watch=1&tx=0x58df510b7ab302b1c0579a97da521771415d629a3d13ccd51334def98d4475eb) · [Narrated demo](https://matchcut-team.github.io/matchcut/demo.html) · [MP4](https://matchcut-team.github.io/matchcut/demo.mp4) · [FAQ in Turkish](https://matchcut-team.github.io/matchcut/soru-cevap.html)
 
-**Where should the white paper plane go after New York?** In 16 seconds, a single sheet leaves Kayseri, folds into a Venetian gondola, the Eiffel Tower, a London bus and a New York taxi, then takes flight again. Two creators take the story in different directions. A folds the plane into a bullet train in Tokyo. B folds it into a boat on the Aegean Sea (Ege). Each ending lasts five seconds. The winning cut completes a 21-second film.
+**Where should the paper plane go after New York?** Watch the [16-second opening](site/intro.mp4) from Kayseri through Venice, Paris and London. Preview two five-second endings from the [same final frame](site/last.jpg). In [A](site/city.mp4) the plane folds into a Tokyo bullet train. In [B](site/sea.mp4) it becomes a boat on the Aegean Sea. The winning cut completes a 21-second film.
 
-| Part | Duration | Route |
-| --- | --- | --- |
-| [Shared opening](site/intro.mp4) | 16 s | Kayseri → Venice → Paris → London → New York |
-| [A · Tokyo](site/city.mp4) | 5 s | New York → Tokyo |
-| [B · Ege](site/sea.mp4) | 5 s | New York → Aegean Sea |
+Try the [film editor](https://matchcut-team.github.io/matchcut/studio.html), [browse six cuts and clips](https://matchcut-team.github.io/matchcut/explore.html), or [sign in](https://matchcut-team.github.io/matchcut/profile.html) by signing a wallet message. Profile names and watchlists stay in your browser. The editor previews a local video and exports edit settings. The public entries in the vote are fixed. Watching or saving a cut does not cast a vote.
 
-To make a continuation, start with [the last frame in New York](site/last.jpg) and keep the plane moving left to right. This pilot features two preselected endings and accepts no public uploads.
+## Verified team demo · Monad Testnet 10143
 
-**Pilot status** — The three clips are included. The [contract](chain/Matchcut.sol) and the local rehearsal run on an in-memory EVM. This release contains **no verified Monad Testnet deployment address or payout transaction**. Local receipts belong to chain 31337.
+**Tokyo won 2–1. Its designated wallet received 0.01 test MON.** The team used three demo wallets for this ten-minute round on 19 December 2026. The tally counts addresses. It does not measure audience size or verify distinct people.
 
-See the [contract, payout rules and tests](chain/README.md).
+Open the [completed round](https://matchcut-team.github.io/matchcut/?round=0x9a87B37C8EaE2c229a0d75e84ACdB94649a951fE&watch=1&tx=0x58df510b7ab302b1c0579a97da521771415d629a3d13ccd51334def98d4475eb) without a wallet. Select **EN** for English, then **Watch winning film** or **Receipt**.
 
-## Why Monad?
+| On-chain record | Evidence |
+| --- | --- |
+| [Funded deployment](https://testnet.monadvision.com/tx/0xc852823af9dd28e207ed4b4af1ab7cd2147b4e3fc613df8d4b0a7e7955c9e1b9) | Contract [`0x9a87B37C8EaE2c229a0d75e84ACdB94649a951fE`](https://testnet.monadvision.com/address/0x9a87B37C8EaE2c229a0d75e84ACdB94649a951fE) |
+| Three public votes, in order | [B · Aegean](https://testnet.monadvision.com/tx/0x3a3304b30ddc068341e48230e8ff7cfad116ae3f5ba5b7b7802488b37aeafa38) · [A · Tokyo](https://testnet.monadvision.com/tx/0xbc0beaea49210e0a35f5ae7460848da59daff7e93dba09d0e4bffcfb9a9783a1) · [A · Tokyo](https://testnet.monadvision.com/tx/0xb1450e273fb7d2d6615655c3b681db6855db01c69b7c5167e5857ba14058bc9b) |
+| [Finalized and Paid](https://testnet.monadvision.com/tx/0x58df510b7ab302b1c0579a97da521771415d629a3d13ccd51334def98d4475eb) | Block 89,520,209 · 0.01 test MON to [`0x714518fDc7385e577868bA4A459497e72Ff03a1c`](https://testnet.monadvision.com/address/0x714518fDc7385e577868bA4A459497e72Ff03a1c) |
 
-When a sponsor promises a prize, the creators need a way to check that the money is there and the two entries stay the same. The sponsor funds one contract before voting opens. That contract fixes the two file digests, the payout addresses, the prize and the deadline. Anyone can check the votes and settle once time runs out.
+## How the pilot works
 
-Each vote is a separate transaction. With only a few minutes to vote, fast confirmation matters to viewers waiting for the next scene. We chose [Monad](https://docs.monad.xyz/introduction/monad-for-developers) for its short finality target and EVM compatibility with Solidity, ethers and browser wallets. Local tests exercise the payout rules. They do not measure Monad latency, gas costs or throughput.
+1. **Fund the round.** A sponsor deploys [Matchcut.sol](chain/Matchcut.sol) with the prize, two recipient addresses, a deadline and the SHA-256 digests of the two competing MP4s. The team supplies both endings. Public submissions are closed.
+2. **Preview and vote.** The [browser](site/wallet.js) checks the deployed code and hashes the actual videos. Viewers can replay either cut freely. Only a confirmed **Vote** transaction casts a ballot. Each address gets one vote.
+3. **Settle.** After the deadline anyone can submit **Finalize round**. The contract pays the winning wallet or refunds the sponsor on a tie, including zero votes. `Paid` confirms delivery. If a transfer fails, `PaymentDeferred` records the amount and the payee can retry with **Collect prize**.
 
-## Try the local rehearsal
+We chose [Monad](https://docs.monad.xyz/introduction/monad-for-developers) because every vote is a separate transaction in a short viewing window. Its fast finality target and EVM compatibility let viewers use browser wallets and check the tally and payout independently. Video playback stays off-chain. The [file digests](site/clips.json) identify the exact endings, but cannot establish authorship or keep the videos available.
 
-Use Node.js 22.12 or later and npm. Run these commands from the source package root.
+## Start another round
+
+Open the [web app](https://matchcut-team.github.io/matchcut/) with an injected wallet on [Monad Testnet](https://docs.monad.xyz/developer-essentials/testnet). Use test MON for the prize and network fees. Mainnet is disabled.
+
+1. Open **Monad Testnet → Connect wallet → Create a new round**. Enter two distinct creator addresses in A/B order. Confirm the amount, duration and recipients before deployment. The deployment block starts the clock.
+2. Use **Copy round link**. Voters open that link, connect a wallet and select **Join round**. Votes must reach the chain before the deadline.
+3. For spectators, append `&watch=1` to the `?round=0x…` link. After settlement, append `&tx=0x…` with the payout transaction hash for direct receipt verification.
+
+## Run locally
+
+Use Node.js 22.12+ and npm from the repository root.
 
 ```sh
 npm ci --ignore-scripts
 npm start
 ```
 
-Open [127.0.0.1:48619](http://127.0.0.1:48619/) without a query string. Choose **EN** for English. The page also works in Turkish.
+Open [127.0.0.1:48619](http://127.0.0.1:48619/) without a query string. Pick a cut, select **Start voting**, then **Vote**. After 25 seconds, select **Finalize round** and **Receipt**. Each browser session gets a temporary [Ganache rehearsal](practice.mjs) on chain 31337 with simulated funds and no wallet extension.
 
-1. Watch the opening. Select A and B in turn to preview both endings before starting the 25-second timer. Only the **Vote** button casts a ballot.
-2. Select **Start rehearsal**, choose a cut and press **Vote**. The timer runs for 25 seconds. Each rehearsal gets one voter, a sponsor, two creators and a settlement account.
-3. At zero, press **Finalize round**. Open **Receipt** to inspect the transaction and **Watch winning film** to play the result.
-4. Choose **New rehearsal**. Let the round expire without a vote and finalize. The sponsor receives a refund.
-
-The local server binds to loopback. [Practice mode](practice.mjs) creates an independent Ganache chain (31337) per browser session with temporary accounts and a prize of 0.01 simulated units. No wallet extension is needed. Reset, server shutdown and idle session expiry discard practice state. A local link cannot share a rehearsal with another device.
-
-## Host the site
-
-Serve the contents of [site/](site/) over HTTPS, with `index.html` at the web root. Alternatively, use the static ZIP described below. No build, server-side key, database or RPC proxy is required. Keep the MP4s byte-for-byte intact, allow range requests for video seeking, and serve JavaScript, JSON and MP4 files with their normal MIME types. Opening HTML directly with `file://` will break browser fetches.
-
-On a public hostname the page uses wallet mode. Visitors can preview both cuts without a wallet. A funded browser wallet is needed to join a live vote. Publishing the files alone does not create a round. Keep the rehearsal server private. To check a public copy, open it in a fresh browser, play both cuts, then confirm that the page offers a wallet connection and shows chain 10143.
-
-## Run a shared test round
-
-1. Use an injected wallet (`window.ethereum`) on [Monad Testnet](https://docs.monad.xyz/developer-essentials/testnet), chain **10143**. Fund the sponsor and voters with test MON for gas. The sponsor also needs the prize. Use test funds only.
-2. Select the network button and **Connect wallet**. As sponsor, open **Create a new round**. Enter two distinct, nonzero creator addresses in A/B order. For example, choose **180 seconds** and **0.01 test MON**. Confirm the deployment only after checking the network, recipients and amount. The deployment block starts the clock.
-3. Save the contract address and deployment transaction. Use **Copy round link** on the hosted site. The URL contains `?round=` followed by the complete contract address. Each viewer connects a wallet, verifies the prefilled address and selects **Join round**. The browser compares the deployed code and both MP4 digests with the expected values.
-4. Preview A and B. Select one, press **Vote**, and confirm in the wallet. A vote must be included before the on-chain deadline. Each address gets one public vote. For a reproducible 2–1 test, use three distinct funded test wallets.
-5. After the deadline, any connected participant can submit **Finalize round**. A tie, including zero votes, refunds the sponsor. Check **Receipt** in the submitting browser before reloading. Save the transaction link and verify the `Finalized` tally, the recipient and the amount in `Paid`. A `PaymentDeferred` event means delivery is still pending. The recorded payee can use **Collect prize** to retry with a compatible recipient.
-
-For a public demo, provide the chain ID, deployed address, hosted round URL, vote transaction and settlement receipt. If payment was deferred, include the successful claim receipt before reporting a completed transfer. A recording from chain 31337 should be labeled **local rehearsal**.
-
-## Reproduce the tests
-
-After the root dependency install, run the following in a second terminal. Neither suite sends transactions to a public network.
+Run the [HTTP tests](scripts/test-practice.mjs) and [contract tests](chain/README.md) locally.
 
 ```sh
 node scripts/test-practice.mjs
@@ -68,43 +55,12 @@ npm run build
 npm test
 ```
 
-The HTTP test starts a temporary loopback server. It waits about 25 seconds and checks independent A, B and tie outcomes, balances and invalid actions. The six contract tests exercise constructor checks, the voting cutoff, duplicate votes, both winners, refunds and deferred transfers. Ganache may fall back to JavaScript if a native binding is unavailable. After changing Solidity, copy the rebuilt `chain/artifact.json` to `site/artifact.json` and retest the browser.
+For the optional desktop and mobile checks, run `node scripts/screens.cjs` from the root with Chrome, `playwright-core` and the local server available. The script replaces the local rehearsal screenshots.
 
-### Repeat the browser check
+## Hosting and credits
 
-For the optional screen test, make `playwright-core` available to Node and install Google Chrome. Set `CHROME` to its executable path if needed. Leave `npm start` running on the default port. From the project root in another terminal, run the command below.
+Serve [site/](site/) over HTTPS with video range requests enabled. Keep the original MP4 bytes and matching contract artifact. No backend or private key is required for hosting. To create the source and static ZIPs, run `node scripts/package-local.mjs` with Info-ZIP installed.
 
-```sh
-node scripts/screens.cjs
-```
+The team used OpenAI ImageGen for reference images, Kling 4 (K4) for the opening shot and Kling 3 Pro via fal.ai for the other animated shots. We edited the film locally with FFmpeg at 1080p and 24 fps. The browser plays the finished clips directly.
 
-The [browser test](scripts/screens.cjs) checks all three file digests, opens fresh desktop and phone sessions, and votes for B on the local chain. It waits for the actual deadline and checks the paid amount, winner and receipt. Repeating it replaces the six screenshots under `video/captures/`. Use `node scripts/screens.cjs --home-only` to refresh only the desktop and phone home screens.
-
-## Package and media
-
-From the project root, run `node scripts/package-local.mjs` with Info-ZIP `zip` and `unzip` installed. The script validates clip digests, matching contract artifacts and ZIP entries. It writes two archives next to the project directory, replacing previous copies with the same names.
-
-| Archive | Contents |
-| --- | --- |
-| `MATCHCUT-GITHUB.zip` | Source tree, browser files, contract, rehearsal server, tests, finished clips and dependency notices. It contains no Git history. Preserve the team's real commit history separately. |
-| `MATCHCUT-SITE.zip` | Static files with `index.html` at the root. This is the archive for HTTPS hosting. |
-
-### Media and code credits
-
-- The World Tour uses AI-generated reference stills made with OpenAI ImageGen. The team animated the shots with Kling 3 Pro via fal.ai and assembled the clips locally. The site serves the finished files directly. Viewing and voting require no media generation service or API key.
-- The team wrote the vote tally and prize logic in [Matchcut.sol](chain/Matchcut.sol), the [browser wallet integration](site/wallet.js) and the [local rehearsal](practice.mjs). The local chain executes the contract. The vote count and prize outcome follow its transactions.
-- [clips.json](site/clips.json) records the SHA-256 digest of each finished MP4. Each round commits only the two competing endings to the contract. Keep the exact files available for existing rounds.
-- **Local working copies** may still have `scripts/scenes.js` and `scripts/render.cjs` from the earlier pastel prototype. Running that renderer uses the old drawings and overwrites all three MP4s, their thumbnails and the clip manifest. Both prototype scripts are excluded from the source archive. Use the included screen test to capture the current site.
-
-Before distribution, check the **World Tour** label, the 16-second opening with the white plane, both five-second endings and the last frame in New York. The player also supports the earlier five-second opening. Digest checks alone cannot distinguish an older, internally consistent set of clips.
-
-## Watch a round without a wallet
-
-Append `&watch=1` to a shared `?round=0x...` link. An optional `&tx=0x...` points to the finalization transaction. The viewer reads Monad Testnet through the public RPC, checks the contract and both video files, and shows the receipt when verified. Voting still requires a connected wallet.
-
-## Limits and credits
-
-- A SHA-256 digest identifies the submitted bytes. It cannot establish authorship or guarantee the file remains hosted.
-- Votes are visible. One person can control more than one address. Each round requires a separate funded deployment and an explicit finalization transaction. Mainnet is disabled.
-- **Prior work disclosure** — Awaiting team confirmation. Document pre-event work and changes made during the event before submitting.
-- Dependencies include [ethers v6](site/ethers-LICENSE.md), [Plus Jakarta Sans](site/FONT-LICENSE.txt), [Ganache](https://github.com/trufflesuite/ganache), [EthereumJS](https://github.com/ethereumjs/ethereumjs-monorepo) and [Solidity](https://github.com/ethereum/solidity).
+The app uses [ethers v6](site/ethers-LICENSE.md), [Plus Jakarta Sans](site/FONT-LICENSE.txt) and [Solidity](https://github.com/ethereum/solidity). Local tests use [Ganache](https://github.com/trufflesuite/ganache) and [EthereumJS](https://github.com/ethereumjs/ethereumjs-monorepo).

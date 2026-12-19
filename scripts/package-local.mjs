@@ -15,7 +15,9 @@ const site = [
   'index.html', 'app.js', 'player.js', 'setup.js', 'wallet.js', 'style.css',
   'font.css', 'FONT-LICENSE.txt', 'logo.svg', 'ethers.umd.min.js', 'ethers-LICENSE.md',
   'artifact.json', 'clips.json', 'intro.mp4', 'city.mp4', 'sea.mp4',
-  'intro.jpg', 'last.jpg', 'city.jpg', 'sea.jpg', 'demo.mp4', 'demo.html', 'soru-cevap.html'
+  'intro.jpg', 'last.jpg', 'city.jpg', 'sea.jpg', 'demo.mp4', 'demo.html', 'soru-cevap.html',
+  'club.css', 'club.js', 'studio.html', 'studio.js', 'studio.css', 'explore.html', 'explore.js', 'explore.css',
+  'profile.html', 'profile.js', 'profile.css', 'filmA.mp4', 'filmB.mp4', 'venice.jpg', 'london.jpg', 'nyc.jpg', 'paris.jpg'
 ]
 const source = [
   '.gitignore', 'README.md', 'package.json', 'package-lock.json', 'server.mjs', 'practice.mjs',
@@ -52,7 +54,7 @@ for (const name of source) {
 }
 const html = files.get('site/index.html').toString()
 for (const [,ref] of html.matchAll(/\b(?:poster|src|href)\s*=\s*["']([^"']+)["']/gi)) {
-  if (/^(https?:|data:|#|\.\/\s*$|\/\s*$)/i.test(ref)) continue
+  if (ref.startsWith('./?') || /^(https?:|data:|#|\.\/\s*$|\/\s*$)/i.test(ref)) continue
   assert(site.includes(ref.replace(/^(?:\.\/|\/)/,'').split(/[?#]/)[0]), 'Missing site reference: ' + ref)
 }
 assert(/<script\b[^>]*\bsrc=["'](?:\.\/)?app\.js(?:\?[^"']*)?["']/.test(html), 'index.html must load app.js')
