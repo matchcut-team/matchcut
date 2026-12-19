@@ -20,7 +20,7 @@
   // An isolated, read-only RPC client. Never use an injected provider for a spectator.
   const methods = new Set(['eth_chainId','eth_getBlockByNumber','eth_getCode','eth_call','eth_getLogs','eth_getTransactionReceipt'])
   let requestID = 0, pool = []
-  const endpoints=['https://testnet-rpc.monad.xyz','https://rpc-testnet.monadinfra.com']
+  const endpoints=['https://testnet-rpc.monad.xyz','https://rpc-testnet.monadinfra.com','https://monad-testnet.drpc.org','https://rpc.ankr.com/monad_testnet']
   function readRPC({method,params}) {
     check(methods.has(method),'Yalnızca okuma işlemleri yapılabilir.')
     return new Promise((resolve,reject)=>{
@@ -51,13 +51,30 @@
     batch.forEach(b=>b.reject(Error('Monad Testnet yoğun. Birkaç saniye sonra tekrar dene.')))
   }
   const reader = {wallet:{request:readRPC},account:null,chainId:10143}
+  // Offer Monad Testnet on the user's click: switch first, add it if the wallet does not know it.
+  const MONAD = {chainId:'0x279f',chainName:'Monad Testnet',nativeCurrency:{name:'MON',symbol:'MON',decimals:18},
+    rpcUrls:['https://testnet-rpc.monad.xyz'],blockExplorerUrls:['https://testnet.monadvision.com']}
+  async function ensureChain(wallet) {
+    let n = Number(await wallet.request({method:'eth_chainId'}))
+    if (testChain(n)) return n
+    try {
+      await wallet.request({method:'wallet_switchEthereumChain',params:[{chainId:MONAD.chainId}]})
+    } catch (e) {
+      const code = e?.code ?? e?.data?.originalError?.code
+      if (code === 4001) throw new Error('Monad Testnet ağına geçişi cüzdanda onayla.')
+      if (code !== 4902 && code !== -32603) throw e
+      await wallet.request({method:'wallet_addEthereumChain',params:[MONAD]})
+    }
+    n = Number(await wallet.request({method:'eth_chainId'}))
+    check(testChain(n), 'Monad Testnet (10143) ağına geç.')
+    return n
+  }
   async function connect() {
     check(!busy, 'Bekleyen işlemi tamamla.')
     const wallet = window.ethereum
     check(wallet?.request, 'Tarayıcı cüzdanı bulunamadı.')
     check(E, 'ethers yüklenemedi.')
-    const chainId = Number(await wallet.request({method:'eth_chainId'}))
-    check(testChain(chainId), 'Monad Testnet (10143) ağına geç.')
+    const chainId = await ensureChain(wallet)
     const [first] = await wallet.request({method:'eth_requestAccounts'})
     check(first, 'Cüzdan bağlantısını onayla.')
     const account = E.getAddress(first)
