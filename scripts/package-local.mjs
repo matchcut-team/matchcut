@@ -15,7 +15,7 @@ const site = [
   'index.html', 'app.js', 'player.js', 'setup.js', 'wallet.js', 'style.css',
   'font.css', 'FONT-LICENSE.txt', 'logo.svg', 'ethers.umd.min.js', 'ethers-LICENSE.md',
   'artifact.json', 'clips.json', 'intro.mp4', 'city.mp4', 'sea.mp4',
-  'intro.jpg', 'last.jpg', 'city.jpg', 'sea.jpg'
+  'intro.jpg', 'last.jpg', 'city.jpg', 'sea.jpg', 'demo.mp4', 'demo.html', 'soru-cevap.html'
 ]
 const source = [
   '.gitignore', 'README.md', 'package.json', 'package-lock.json', 'server.mjs', 'practice.mjs',

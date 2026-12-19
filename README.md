@@ -1,6 +1,6 @@
 # MATCHCUT · Paper Plane
 
-[Watch the film and vote](https://matchcut-team.github.io/matchcut/)
+[Watch the film and vote](https://matchcut-team.github.io/matchcut/) · [72-second narrated demo (local rehearsal)](https://matchcut-team.github.io/matchcut/demo.html) · [FAQ (TR)](https://matchcut-team.github.io/matchcut/soru-cevap.html)
 
 **Where should the white paper plane go after New York?** In 16 seconds, a single sheet leaves Kayseri, folds into a Venetian gondola, the Eiffel Tower, a London bus and a New York taxi, then takes flight again. Two creators take the story in different directions. A folds the plane into a bullet train in Tokyo. B folds it into a boat on the Aegean Sea (Ege). Each ending lasts five seconds. The winning cut completes a 21-second film.
 
