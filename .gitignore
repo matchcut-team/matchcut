@@ -1,0 +1,38 @@
+# Generated dependencies, scratch directories and local exports
+node_modules/
+.local/
+.package-*/
+.packagecheck.*/
+.DS_Store
+*.zip
+*.log
+
+# Production workspace: original recordings, voice tracks, intermediate cuts and captures
+/video/
+*.wav
+*.aiff
+*.m4a
+*.mov
+
+# Earlier pastel study. Its renderer overwrites the final site media.
+/scripts/scenes.js
+/scripts/render.cjs
+
+# Local credentials and wallet material
+.env*
+.dev.vars*
+.npmrc
+secrets/
+credentials/
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.wallet
+*.seed
+*.mnemonic
+id_rsa*
+id_ed25519*

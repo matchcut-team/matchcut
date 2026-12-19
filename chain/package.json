@@ -1,0 +1,20 @@
+{
+  "name": "matchcut-round",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.12"},
+  "scripts": {
+    "build": "node compile.mjs",
+    "test": "node --test test.mjs"
+  },
+  "devDependencies": {
+    "@ethereumjs/block": "10.1.0",
+    "@ethereumjs/common": "10.2.0",
+    "@ethereumjs/util": "10.2.0",
+    "@ethereumjs/vm": "10.1.0",
+    "ethers": "6.17.0",
+    "solc": "0.8.30"
+  },
+  "overrides": {"@ethereumjs/block": "10.1.0"}
+}

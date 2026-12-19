@@ -1,0 +1,9 @@
+{
+  "name": "matchcut-practice",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.12"},
+  "scripts": {"start": "node server.mjs"},
+  "dependencies": {"ethers": "6.17.0", "ganache": "7.9.2"}
+}

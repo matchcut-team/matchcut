@@ -1,0 +1,220 @@
+(() => {
+ 'use strict'
+ const $=id=>document.getElementById(id), modal=$('modal'), Film=window.Film, net=window.MatchNet
+ const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+ const params=new URLSearchParams(location.search)
+ const get=k=>{try{return localStorage.getItem('mc.'+k)}catch{return null}}
+ const put=(k,v)=>{try{localStorage.setItem('mc.'+k,v)}catch{}}
+ let linked=params.get('round'),practice=local&&!params.has('round'),en=get('lang')==='en'
+ let state=null,choice=null,busy=false,initializing=practice,refreshing=false,elapsed=0,epoch=0,tm
+ const t=(a,b)=>en?b:a
+ const txt=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
+ const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node}
+ const short=a=>a.slice(0,6)+'…'+a.slice(-4)
+ const clock=n=>[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':')
+ const amount=s=>(en?s.prize:s.prize.replace('.',','))+(s.chainId===10143?' test MON':t(' test birimi',' test units'))
+ const pick=s=>s.votesA===s.votesB?null:s.votesA>s.votesB?0:1
+ const name=n=>n===0?t('Tokyo geceleri','Tokyo nights'):t('Kâğıttan tekne','Folded waves')
+ const left=()=>state?Math.max(0,state.deadline-state.now-Math.floor((performance.now()-elapsed)/1000)):0
+ function toast(s){clearTimeout(tm);txt('toast',s);tm=setTimeout(()=>txt('toast',''),4300)}
+ function pop(title,markup=''){
+  txt('dt',title);$('body').innerHTML=markup;txt('derr','')
+  if(!modal.open)modal.showModal()
+  modal.scrollTop=0
+ }
+ $('close').onclick=()=>modal.close()
+ modal.onclick=e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}}
+ async function digests(){
+  const entries=await Promise.all(['city','sea'].map(async key=>{
+   const r=await fetch(key+'.mp4',{cache:'no-store'})
+   if(!r.ok)throw Error(t('Klip okunamadı.','Cannot read clip.'))
+   const bytes=await r.arrayBuffer()
+   return [key,ethers.hexlify(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)))]
+  }))
+  return Object.fromEntries(entries)
+ }
+ async function verify(s){
+  if(!s)return
+  const d=await digests()
+  if(s.hashA!==d.city||s.hashB!==d.sea)throw Error(t('Klipler sözleşmeyle eşleşmiyor.','The clips do not match this round.'))
+ }
+ let session=get('session')
+ if(practice&&!/^[0-9a-f-]{36}$/.test(session)){session=crypto.randomUUID();put('session',session)}
+ async function api(op='',value){
+  const r=await fetch('/api/practice'+(op?'/'+op:''),{
+   method:op?'POST':'GET',cache:'no-store',headers:{'x-session':session,'Content-Type':'application/json'},
+   body:value===undefined?undefined:JSON.stringify({choice:value})
+  })
+  const d=await r.json()
+  if(!r.ok)throw Error(d.error)
+  return d.state
+ }
+ function install(s){
+  if(s && state && s.address===state.address && !s.txHash && state.txHash && state.finalized===s.finalized && state.paid===s.paid){
+   Object.assign(s,{txHash:state.txHash,blockNumber:state.blockNumber,event:state.event})
+  }
+  if(!s||!state||state.address!==s.address||state.now!==s.now)elapsed=performance.now()
+  state=s;render()
+ }
+ function setup(){
+  window.openSetup({en,pop,linked,digests,ready:s=>{
+   ++epoch;practice=false;linked=s.address;choice=null;busy=false
+   const url=new URL(location.href);url.searchParams.set('round',linked);history.replaceState({},'',url)
+   modal.close();install(s)
+  }})
+ }
+ $('network').onclick=setup
+ function claim(){
+  pop(t('Ödülü al','Collect prize'),'<form id="payout"><label>'+t('Alıcı adresi','Recipient address')+'<input id="recipient" required placeholder="0x…" pattern="0x[0-9a-fA-F]{40}"></label><button class="primary">'+t('Ödemeyi onayla','Confirm payout')+'</button></form>')
+  $('payout').onsubmit=e=>{e.preventDefault();const to=$('recipient').value;modal.close();act('claim',to)}
+ }
+ function action(){
+  if(!state)return practice?'start':'connect'
+  if(state.finalized){
+   if(!state.paid && !practice && state.account===state.winner)return 'claim'
+   return pick(state)===null?'details':'replay'
+  }
+  if(!left())return 'finalize'
+  if(state.hasVoted)return 'wait'
+  return choice===null?'pick':'vote'
+ }
+ function timer(){
+  const s=state,op=action(),n=left()
+  txt('status',!s?(practice?t('Hazır','Ready'):'—'):s.finalized?t('Bitti','Final'):n?clock(n):t('Kapandı','Closed'))
+  const button={
+   start:t('Provayı başlat  →','Start rehearsal  →'),connect:t('Cüzdanı bağla  →','Connect wallet  →'),
+   pick:t('Önce bir sahne seç','Choose a cut first'),vote:t('Oy ver','Vote')+'   ·   '+(choice===0?'A':'B'),
+   wait:t('Oy kaydedildi  ✓','Vote recorded  ✓'),finalize:t('Turu sonuçlandır  →','Finalize round  →'),
+   replay:t('Kazanan filmi izle  ▶','Watch winning film  ▶'),details:t('İade kaydını gör','View refund record'),
+   claim:t('Ödülü al','Collect prize')
+  }
+  txt('action',busy?t('İşlem sürüyor…','Working…'):button[op])
+  $('action').disabled=initializing||busy||op==='wait'||op==='pick'
+  $('network').disabled=$('reset').disabled=busy
+  const info=!s?(practice?(Film.world()?t('Önce iki finali izle · Prova 25 sn','Watch both endings first · 25s rehearsal'):t('25 saniye · Cüzdan gerekmez','25 seconds · No wallet needed')):t('Test ağı · Gerçek para kullanılmaz','Test network · No real funds')):
+   s.finalized?(pick(s)===null?t('Beraberlik','Tie'):t('Kazanan','Winner')+' · '+name(pick(s))):
+   !n?t('Sonucu herkes kesinleştirebilir.','Anyone can finalize the round.'):
+   s.hasVoted?t('Süre bitince turu sonuçlandır.','Finalize once the timer runs out.'):t('Her adres için tek oy','One vote per address')
+  txt('note',info)
+ }
+ function render(){
+  const s=state,done=s?.finalized
+  txt('net',practice?t('Yerel prova','Local demo'):s?.chainId===31337?t('Yerel test','Local test'):'Monad Testnet')
+  txt('prize',s?amount(s):practice?t('0,01 test birimi','0.01 test units'):'—')
+  txt('ballots',s?String(s.votesA+s.votesB):practice?'0':'—')
+  txt('where',practice?'Ganache · 31337':s?.chainId===31337?t('Yerel ağ · 31337','Local · 31337'):'Monad Testnet · 10143')
+  txt('netnote',practice?t('Yerel prova · Test bakiyesi','Local rehearsal · Test funds'):s?short(s.account):t('Bağlantı yok','Not connected'))
+  $('share').hidden=practice||!s
+  $('reset').hidden=!practice||!s
+  for(const [i,k] of ['A','B'].entries()){
+   $(k).setAttribute('aria-pressed',String(choice===i))
+   const n=s?.['votes'+k]
+   txt('score'+k,s?n+t(' oy',n===1?' vote':' votes'):'')
+  }
+  const result=$('result')
+  result.hidden=!done
+  if(done){
+   const tie=pick(s)===null
+   const line=s.paid?(tie?t('Ödül iade edildi','Prize refunded'):t('Ödül ödendi','Prize paid')):t('Ödeme bekliyor','Payment pending')
+   const receipt=el('button',t('Makbuz ↗','Receipt ↗'));receipt.onclick=details
+   result.replaceChildren(el('strong',line),amount(s)+' → '+short(s.recipient||s.winner),receipt)
+  }
+  timer()
+ }
+ async function act(op,value){
+  if(busy)return
+  busy=true;timer()
+  const token=++epoch
+  try {
+   if(op==='vote')await verify(state)
+   if(token!==epoch)return
+   const s=practice?await api(op,value):await net[op](value)
+   if(token!==epoch)return
+   if(op==='start')await verify(s)
+   if(op==='claim')s.recipient=value
+   if(token!==epoch)return
+   if(op==='reset'){choice=null;Film.play(null)}
+   install(s)
+   if(op==='finalize' && pick(s)!==null){
+    choice=pick(s);render();Film.winner(choice,s.winner)
+   }
+  }catch(e){toast(String(e.shortMessage||e.message).slice(0,200))}
+  finally{if(token===epoch){busy=false;timer()}}
+ }
+ $('action').onclick=()=>{
+  const op=action()
+  if(op==='connect')setup()
+  else if(op==='claim')claim()
+  else if(op==='details')details()
+  else if(op==='replay'){choice=pick(state);render();Film.winner(choice,state.winner)}
+  else if(['start','vote','finalize'].includes(op))act(op,op==='vote'?choice:undefined)
+ }
+ $('reset').onclick=()=>act('reset')
+ for(const [i,k] of ['A','B'].entries())$(k).onclick=()=>{choice=i;Film.play(i);render()}
+ $('share').onclick=async()=>{
+  try{await navigator.clipboard.writeText(location.href);toast(t('Tur bağlantısı kopyalandı.','Round link copied.'))}
+  catch{pop(t('Tur bağlantısı','Round link'));$('body').append(el('code',location.href))}
+ }
+ function details(){
+  const s=state
+  pop(s?.finalized?t('Ödeme kaydı','Payout record'):t('Tur kaydı','Round details'))
+  const body=$('body')
+  if(!s){body.append(el('p',practice?t('Kayıt için yerel provayı başlat.','Start a rehearsal to view the record.'):t('Cüzdan bağlayıp bir tur seç.','Connect a wallet and select a round.')));return}
+  const row=(k,v)=>{body.append(el('span',k),el('code',v))}
+  body.append(el('b',s.chainId===31337?t('Yerel test · 31337','Local test · 31337'):'Monad Testnet · 10143'))
+  const tie=pick(s)===null
+  const status=s.finalized?(s.paid?(tie?t('İade edildi','Refunded'):t('Ödendi','Paid')):t('Beklemede','Pending')):t('Ödül kilitli','Prize locked')
+  body.append(el('p',status+' · '+amount(s)+'   /   A '+s.votesA+'  —  B '+s.votesB))
+  if(s.finalized)row(tie?t('İade · Destekçi','Refund · Sponsor'):name(pick(s)),s.winner)
+  if(s.recipient)row(t('Alıcı','Recipient'),s.recipient)
+  if(s.txHash){
+   row(s.event+'  ·  '+t('Blok','Block')+' '+s.blockNumber,s.txHash)
+   if(s.chainId===10143){
+    const link=el('a',t('İşlemi görüntüle ↗','View transaction ↗'))
+    link.href='https://testnet.monadvision.com/tx/'+s.txHash;link.target='_blank';link.rel='noopener noreferrer';body.append(link)
+   }
+  }
+  row(t('Sözleşme','Contract'),s.address)
+  const extra=el('details','');extra.append(el('summary',t('Klipler ve cüzdanlar','Clips and wallets')))
+  for(const [k,v] of [['A · SHA-256',s.hashA],['B · SHA-256',s.hashB],['A · Tokyo',s.creatorA],['B · '+t('Ege','Aegean'),s.creatorB],[t('Destekçi','Sponsor'),s.sponsor],[t('İzleyici adresi','Viewer wallet'),s.account]])extra.append(el('span',k),el('code',v))
+  body.append(extra)
+ }
+ $('more').onclick=details
+ $('how').onclick=()=>{
+  pop(t('Nasıl çalışır?','How it works'))
+  for(const line of [
+   t('Aynı açılış için iki final var. A ve B’ye dokun, ikisini de izle.','Two endings share one opening. Tap A and B to watch them.'),
+   t('Destekçi ödülü sözleşmeye yatırır. Her adres bir kez oy verebilir. Oylar herkese açıktır.','The sponsor locks the prize. Each wallet gets one public vote.'),
+   t('Süre bitince herkes turu sonuçlandırabilir. Ödül kazanan üreticiye gider. Eşitlikte destekçiye döner.','Anyone can finalize after voting ends. The winning creator gets the prize. A tie refunds the sponsor.'),
+   practice?t('Bu özel prova yerel Ganache ağında çalışır. Monad Testnet için üstteki ağ düğmesini kullan.','This private rehearsal runs locally on Ganache. Use the network button above for Monad Testnet.'):t('Test MON kullanılır. Cüzdan işlem ücretlerini de gösterir.','Use test MON. Your wallet shows network fees.')
+  ])$('body').append(el('p',line))
+ }
+ const labels=[...document.querySelectorAll('[data-en]')].map(node=>[node,node.textContent])
+ function language(){
+  document.documentElement.lang=en?'en':'tr';txt('lang',t('EN','TR'))
+  for(const [node,tr] of labels)node.textContent=t(tr,node.dataset.en)
+  Film.lang(en);render()
+ }
+ $('lang').onclick=()=>{en=!en;put('lang',en?'en':'tr');language()}
+ function disconnect(){
+  if(practice||!state)return
+  ++epoch;busy=false;install(null)
+  toast(t('Ağ veya hesap değişti. Yeniden bağlan.','Account or network changed. Reconnect.'))
+ }
+ for(const ev of ['chainChanged','accountsChanged','disconnect'])window.ethereum?.on?.(ev,disconnect)
+ async function refresh(initial=false){
+  if(refreshing||busy||(!initial&&(!state||state.finalized&&!practice))||document.hidden&&!initial)return
+  const token=epoch
+  refreshing=true
+  try{
+   const s=practice?await api():await net.read()
+   if(initial||s?.address!==state?.address)await verify(s)
+   if(token===epoch&&!busy)install(s)
+  }catch(e){if(initial)toast(e.message)}
+  finally{refreshing=false}
+ }
+ language()
+ if(practice)refresh(true).finally(()=>{initializing=false;timer()})
+ setInterval(timer,300)
+ setInterval(()=>refresh(),2500)
+})()
