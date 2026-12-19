@@ -20,8 +20,8 @@ dialog{margin:auto;max-width:min(94vw,590px);color:var(--fg);background:#1b1c1c;
 /* Preview and recorded ballot remain distinct after the viewer votes. */
 .choice::after{content:attr(data-preview);position:absolute;left:18px;bottom:17px;background:#101113df;color:white;font:700 10px/1.6 "Plus Jakarta Sans";letter-spacing:.01em;padding:1px 6px;border-radius:5px}
 .choice[aria-pressed=true] em,.choice.running::after{color:#121411;background:var(--lime)}
-.choice[aria-pressed=true] em{width:auto;padding:0 6px}
-.choice[aria-pressed=true] em::after{content:' ✓'}
+.choice.voted em{width:auto;padding:0 6px}
+.choice.voted em::after{content:' ✓'}
 .choice.voted:not([aria-pressed=true]),.choice.won:not([aria-pressed=true]){border-color:var(--violet)}
 #ballot{min-height:23px;font-size:13px;gap:8px;margin-top:16px}
 #selection{font-weight:700;color:var(--lime)}
@@ -138,8 +138,8 @@ dialog{margin:auto;max-width:min(94vw,590px);color:var(--fg);background:#1b1c1c;
  #cutTools{margin-top:1px}
  #cutTools button{font-size:12px;min-height:33px}
  .isGuest #toast:not(:empty){bottom:calc(150px + env(safe-area-inset-bottom))}
- .isGuest main.wrap{padding-bottom:calc(146px + env(safe-area-inset-bottom))}
- .isGuest #voteBar:has(#cutTools:not([hidden])) #note{display:none}
+ .isGuest main.wrap{padding-bottom:calc(193px + env(safe-area-inset-bottom))}
+ .isGuest #voteBar #note{display:block;font-size:11px;letter-spacing:0;line-height:1.3}
 }
 @media(max-width:540px){
  #pilotProof{display:grid;grid-template-columns:68px 1fr;gap:4px 12px}
@@ -147,4 +147,14 @@ dialog{margin:auto;max-width:min(94vw,590px);color:var(--fg);background:#1b1c1c;
  .receiptLink{margin-left:0;grid-column:2}
  #cutStats>div:first-child{display:none}
  #cutStats>div:last-child{padding-left:0;border:0}
+}
+
+#openVote{width:100%;margin:14px 0 0;padding:12px 8px;color:#d5c7ff;background:#272335;border:1px solid #514367;border-radius:12px;font-weight:750;font-size:14px;min-height:45px}
+#openVote:hover,#openVote:focus-visible{color:white;background:#443763}
+#roundHint{line-height:1.45;font-size:14px}
+.choice:disabled{cursor:wait}
+@media(max-width:800px){
+  .isGuest #voteBar{position:static;background:none;padding:0;box-shadow:none;border:0;margin-top:12px}
+  .isGuest main.wrap{padding-bottom:40px}
+  .isGuest #toast:not(:empty){bottom:calc(16px + env(safe-area-inset-bottom))}
 }

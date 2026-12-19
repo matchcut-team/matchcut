@@ -5,7 +5,7 @@
  const params=new URLSearchParams(location.search)
  const get=k=>{try{return localStorage.getItem('mc.'+k)}catch{return null}}
  const put=(k,v)=>{try{localStorage.setItem('mc.'+k,v)}catch{}}
- const watching=params.get('watch')==='1'
+ let watching=params.get('watch')==='1'
  let guest=!watching&&!params.has('round')&&(!local||params.get('guest')==='1')
  let linked=params.get('round'),practice=local&&!params.has('round')&&!watching&&!guest,en=get('lang')==='en'
  let checkedClips=null,watchError=''
@@ -29,7 +29,9 @@
  }
  $('close').onclick=()=>modal.close()
  modal.onclick=e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}}
- async function digests(){
+ let clipCheck
+ function digests(){return clipCheck??=computeDigests().catch(error=>{clipCheck=null;throw error})}
+ async function computeDigests(){
   const entries=await Promise.all(['city','sea'].map(async key=>{
    const r=await fetch(key+'.mp4',{cache:'no-store'})
    if(!r.ok)throw Error(t('Klip okunamadı.','Cannot read clip.'))
@@ -63,17 +65,13 @@
  }
  function setup(){
   window.openSetup({en,pop,linked,digests,ready:s=>{
-   ++epoch;practice=false;guest=false;linked=s.address;busy=false
-   const url=new URL(location.href);url.searchParams.delete('guest');url.searchParams.set('round',linked);history.replaceState({},'',url)
+   ++epoch;practice=false;guest=false;watching=false;watchError='';linked=s.address;busy=false;initializing=false
+   const url=new URL(location.href);url.searchParams.delete('guest');url.searchParams.delete('watch');url.searchParams.delete('tx');url.searchParams.set('round',linked);history.replaceState({},'',url)
    modal.close();install(s)
   }})
  }
- function join(){
-  const url=new URL(location.href)
-  url.searchParams.delete('watch');url.searchParams.delete('tx')
-  location.assign(url.href)
- }
- $('network').onclick=watching?details:setup
+ $('network').onclick=()=>watching?details():setup()
+ $('openVote').onclick=()=>setup()
  $('guestConnect').onclick=setup
  const cutId=()=>choice===0?'filmA':'filmB'
  function saved(){
@@ -117,7 +115,7 @@
    first.ended?t('Açılışı tekrar izle  ↻','Replay opening  ↻'):
    first.currentTime>0?t('Devam et  ▶','Resume  ▶'):t('Açılışı izle  ·  00:16  ▶','Play opening  ·  00:16  ▶')
   txt('action',label)
-  txt('note',selected?t('Bu seçim yalnızca senin filmini değiştirir.','This choice only changes your cut.'):t('Cüzdan gerekmez.','No wallet needed.'))
+  txt('note',selected?t('Önizleme oy sayılmaz. Oy için açık bir tura katıl.','Preview only. Join an open round to vote.'):t('Cüzdan gerekmez.','No wallet needed.'))
  }
  function showCut(){
   if(choice===null)$('smallPlay').click()
@@ -158,6 +156,7 @@
   txt('action',busy?t('İşlem sürüyor…','Working…'):button[op])
   $('action').disabled=initializing||busy||op==='wait'||op==='pick'
   $('network').disabled=$('reset').disabled=busy
+  for(const id of ['A','B','nextA','nextB'])$(id).disabled=busy
   const voted=ballot(s)
   const chosen=choice===null?'':['A','B'][choice]
   const tie=s?.finalized && pick(s)===null
@@ -180,13 +179,14 @@
  function render(){
   const s=state,done=s?.finalized
   document.body.classList.toggle('isGuest',guest)
+  $('openVote').hidden=!guest
   $('stats').hidden=guest
   $('cutStats').hidden=$('pilot').hidden=!guest
   $('roundBar').hidden=guest
   $('cutTools').hidden=!guest||choice===null
   list()
   txt('question',watching&&!done?t('Turu izle','Watch the round'):done?t('Tur sonucu','Round result'):t('Finali sen seç','Choose the ending'))
-  txt('lead',guest?t('Bir sahneyi önizle, ardından seçtiğin finalle tüm filmi izle.','Preview either ending, then watch the full film with your pick.'):done?t('İki sahneyi de tekrar izleyebilirsin.','Replay either ending below.'):
+  txt('lead',guest?t('İki finali dene. Oy vermek için açık bir turun bağlantısı gerekir.','Preview either ending, then watch the full film with your pick.'):done?t('İki sahneyi de tekrar izleyebilirsin.','Replay either ending below.'):
    watching?t('İki sahneyi de izle. Oylar ve sonuç ağdan gelir.','Watch both cuts. Votes and results come from the network.'):
    s?.hasVoted?t('Sahneleri tekrar izlemek oyunu değiştirmez.','Replaying the clips won’t change your vote.'):
    t('İzlemek için bir final seç. “Oy ver” ile onayla.','Tap a card to preview. Press “Vote” to confirm.'))
@@ -231,7 +231,7 @@
    if(op==='start')await verify(s)
    if(op==='claim')s.recipient=value
    if(token!==epoch)return
-   if(op==='vote'&&s.hasVoted)put(record(s),value===0?'A':'B')
+   if(op==='vote'&&s.hasVoted){put(record(s),value===0?'A':'B');toast(t('Oy zincirde doğrulandı · ','Vote confirmed · ')+name(value))}
    if(op==='reset'){choice=null;Film.reset()}
    install(s)
    if(op==='finalize' && pick(s)!==null){
@@ -244,7 +244,7 @@
   if(guest)return showCut()
   const op=action()
   if(op==='retry')startRead()
-  else if(op==='join')join()
+  else if(op==='join')setup()
   else if(op==='connect')setup()
   else if(op==='claim')claim()
   else if(op==='details')details()
@@ -255,6 +255,7 @@
  for(const [i,k] of ['A','B'].entries())$(k).onclick=()=>{choice=i;Film.play(i);render()}
  $('share').onclick=async()=>{
   const url=new URL(location.href)
+  if(state?.chainId===10143)url.searchParams.set('watch','1')
   if(watching && state?.txHash && state.paid)url.searchParams.set('tx',state.txHash)
   try{await navigator.clipboard.writeText(url.href);toast(t('Tur bağlantısı kopyalandı.','Round link copied.'))}
   catch{pop(t('Tur bağlantısı','Round link'));$('body').append(el('code',url.href))}
@@ -313,11 +314,11 @@
  }
  $('lang').onclick=()=>{en=!en;put('lang',en?'en':'tr');language()}
  function disconnect(){
-  if(practice||!state)return
+  if(practice||watching||!state)return
   ++epoch;busy=false;install(null)
   toast(t('Ağ veya hesap değişti. Yeniden bağlan.','Account or network changed. Reconnect.'))
  }
- if(!watching)for(const ev of ['chainChanged','accountsChanged','disconnect'])window.ethereum?.on?.(ev,disconnect)
+ for(const ev of ['chainChanged','accountsChanged','disconnect'])window.ethereum?.on?.(ev,disconnect)
  async function refresh(initial=false){
   if(refreshing||busy||(!initial&&(!state||state.finalized&&!practice&&(!watching||state.paid)))||document.hidden&&!initial)return
   const token=epoch
