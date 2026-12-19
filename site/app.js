@@ -13,6 +13,8 @@
  const short=a=>a.slice(0,6)+'…'+a.slice(-4)
  const clock=n=>[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':')
  const amount=s=>(en?s.prize:s.prize.replace('.',','))+(s.chainId===10143?' test MON':t(' test birimi',' test units'))
+ const record=s=>'ballot.'+s.chainId+'.'+s.address+'.'+s.account
+ const ballot=s=>s?.hasVoted?get(record(s)):null
  const pick=s=>s.votesA===s.votesB?null:s.votesA>s.votesB?0:1
  const name=n=>n===0?t('Tokyo geceleri','Tokyo nights'):t('Kâğıttan tekne','Folded waves')
  const left=()=>state?Math.max(0,state.deadline-state.now-Math.floor((performance.now()-elapsed)/1000)):0
@@ -58,7 +60,7 @@
  }
  function setup(){
   window.openSetup({en,pop,linked,digests,ready:s=>{
-   ++epoch;practice=false;linked=s.address;choice=null;busy=false
+   ++epoch;practice=false;linked=s.address;busy=false
    const url=new URL(location.href);url.searchParams.set('round',linked);history.replaceState({},'',url)
    modal.close();install(s)
   }})
@@ -82,7 +84,7 @@
   const s=state,op=action(),n=left()
   txt('status',!s?(practice?t('Hazır','Ready'):'—'):s.finalized?t('Bitti','Final'):n?clock(n):t('Kapandı','Closed'))
   const button={
-   start:t('Provayı başlat  →','Start rehearsal  →'),connect:t('Cüzdanı bağla  →','Connect wallet  →'),
+   start:t('Oylamayı başlat  →','Start voting  →'),connect:t('Cüzdanı bağla  →','Connect wallet  →'),
    pick:t('Önce bir sahne seç','Choose a cut first'),vote:t('Oy ver','Vote')+'   ·   '+(choice===0?'A':'B'),
    wait:t('Oy kaydedildi  ✓','Vote recorded  ✓'),finalize:t('Turu sonuçlandır  →','Finalize round  →'),
    replay:t('Kazanan filmi izle  ▶','Watch winning film  ▶'),details:t('İade kaydını gör','View refund record'),
@@ -91,14 +93,27 @@
   txt('action',busy?t('İşlem sürüyor…','Working…'):button[op])
   $('action').disabled=initializing||busy||op==='wait'||op==='pick'
   $('network').disabled=$('reset').disabled=busy
-  const info=!s?(practice?(Film.world()?t('Önce iki finali izle · Prova 25 sn','Watch both endings first · 25s rehearsal'):t('25 saniye · Cüzdan gerekmez','25 seconds · No wallet needed')):t('Test ağı · Gerçek para kullanılmaz','Test network · No real funds')):
-   s.finalized?(pick(s)===null?t('Beraberlik','Tie'):t('Kazanan','Winner')+' · '+name(pick(s))):
-   !n?t('Sonucu herkes kesinleştirebilir.','Anyone can finalize the round.'):
-   s.hasVoted?t('Süre bitince turu sonuçlandır.','Finalize once the timer runs out.'):t('Her adres için tek oy','One vote per address')
+  const voted=ballot(s)
+  const chosen=choice===null?'':['A','B'][choice]
+  const tie=s?.finalized && pick(s)===null
+  const badge=s?.finalized?(tie?t('Beraberlik','Tie'):t('Kazanan','Winner')+' · '+name(pick(s))):
+    s?.hasVoted?(voted?t('Verdiğin oy','Your vote')+' · '+voted+'  /  '+name(voted==='A'?0:1):t('Oyun kaydedildi.','Vote recorded.')):
+    chosen?t('Seçili final','Your pick')+' · '+chosen+'  /  '+name(choice):t('Bir final seç','Pick an ending')
+  $('ballot').hidden=!chosen&&!s
+  txt('selection',badge)
+  txt('ballotTime',s&&!s.finalized?clock(n):'')
+  const info=!s?(practice?(choice===null?t('25 sn yerel prova · Cüzdan gerekmez','25s local rehearsal · No wallet needed'):t('25 sn süre · Sonraki adımda oyunu onayla.','Starts a 25s round. Confirm your vote next.')):t('Oy vermek için test cüzdanını bağla.','Connect a test wallet to vote.')):
+   s.finalized?(s.paid?(tie?t('Ödül iade edildi.','Prize refunded.'):t('Ödül aktarıldı.','Prize sent.')):t('Ödeme bekliyor.','Payment pending.')):
+   !n?t('Oylama kapandı. Sonucu herkes açıklayabilir.','Voting closed. Anyone can finalize.'):
+   s.hasVoted?t('Süre bitince sonucu açıkla.','Finalize after the countdown.'):t('Her adres bir kez oy verebilir.','One vote per address.')
   txt('note',info)
  }
  function render(){
   const s=state,done=s?.finalized
+  txt('question',done?t('Tur sonucu','Round result'):t('Finali sen seç','Choose the ending'))
+  txt('lead',done?t('İki sahneyi de tekrar izleyebilirsin.','Replay either ending below.'):
+   s?.hasVoted?t('Sahneleri tekrar izlemek oyunu değiştirmez.','Replaying the clips won’t change your vote.'):
+   t('İzlemek için bir final seç. “Oy ver” ile onayla.','Tap a card to preview. Press “Vote” to confirm.'))
   txt('net',practice?t('Yerel prova','Local demo'):s?.chainId===31337?t('Yerel test','Local test'):'Monad Testnet')
   txt('prize',s?amount(s):practice?t('0,01 test birimi','0.01 test units'):'—')
   txt('ballots',s?String(s.votesA+s.votesB):practice?'0':'—')
@@ -109,6 +124,8 @@
   for(const [i,k] of ['A','B'].entries()){
    $(k).setAttribute('aria-pressed',String(choice===i))
    const n=s?.['votes'+k]
+   $(k).classList.toggle('voted',ballot(s)===k)
+   $(k).classList.toggle('won',!!done&&pick(s)===i)
    txt('score'+k,s?n+t(' oy',n===1?' vote':' votes'):'')
   }
   const result=$('result')
@@ -133,7 +150,8 @@
    if(op==='start')await verify(s)
    if(op==='claim')s.recipient=value
    if(token!==epoch)return
-   if(op==='reset'){choice=null;Film.play(null)}
+   if(op==='vote'&&s.hasVoted)put(record(s),value===0?'A':'B')
+   if(op==='reset'){choice=null;Film.reset()}
    install(s)
    if(op==='finalize' && pick(s)!==null){
     choice=pick(s);render();Film.winner(choice,s.winner)
@@ -183,7 +201,7 @@
  $('how').onclick=()=>{
   pop(t('Nasıl çalışır?','How it works'))
   for(const line of [
-   t('Aynı açılış için iki final var. A ve B’ye dokun, ikisini de izle.','Two endings share one opening. Tap A and B to watch them.'),
+   t('A veya B ile finali önizle. Film oynarken yaptığın seçim, açılıştan sonra gösterilir. “Oy ver” düğmesiyle seçimini onayla.','Preview either ending with A or B. During the opening, your pick plays next. Press “Vote” to confirm.'),
    t('Destekçi ödülü sözleşmeye yatırır. Her adres bir kez oy verebilir. Oylar herkese açıktır.','The sponsor locks the prize. Each wallet gets one public vote.'),
    t('Süre bitince herkes turu sonuçlandırabilir. Ödül kazanan üreticiye gider. Eşitlikte destekçiye döner.','Anyone can finalize after voting ends. The winning creator gets the prize. A tie refunds the sponsor.'),
    practice?t('Bu özel prova yerel Ganache ağında çalışır. Monad Testnet için üstteki ağ düğmesini kullan.','This private rehearsal runs locally on Ganache. Use the network button above for Monad Testnet.'):t('Test MON kullanılır. Cüzdan işlem ücretlerini de gösterir.','Use test MON. Your wallet shows network fees.')
