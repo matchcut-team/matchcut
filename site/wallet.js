@@ -5,7 +5,7 @@
   const check = (ok, message) => { if (!ok) throw new Error(message) }
   const same = (a,b) => typeof a === 'string' && typeof b === 'string' && a.toLowerCase() === b.toLowerCase()
   let artifact, abi, session, current, busy = false
-  const rpc = (s,method,params=[]) => s.wallet.request({method,params})
+  const rpc = (s,method,params=[]) => s?.chainId===10143 && methods.has(method) ? readRPC({method,params}) : s.wallet.request({method,params})
   const testChain = n => n === 10143 || (n === 31337 && ['localhost','127.0.0.1','[::1]'].includes(location.hostname))
 
   async function loadArtifact() {
@@ -19,25 +19,36 @@
   }
   // An isolated, read-only RPC client. Never use an injected provider for a spectator.
   const methods = new Set(['eth_chainId','eth_getBlockByNumber','eth_getCode','eth_call','eth_getLogs','eth_getTransactionReceipt'])
-  let requestID = 0
-  async function readRPC({method,params}) {
-    check(methods.has(method),'Bu işlem izleme modunda kullanılamaz.')
-    const id = ++requestID
-    for (let attempt=0;attempt<3;attempt++) {
-      const response = await fetch('https://testnet-rpc.monad.xyz',{
-        method:'POST', headers:{'Content-Type':'application/json'}, credentials:'omit',
-        referrerPolicy:'no-referrer', signal:AbortSignal.timeout(10000),
-        body:JSON.stringify({jsonrpc:'2.0',id,method,params})
-      })
-      if ((response.status===429 || response.status>=500) && attempt<2) {
-        await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)))
-        continue
-      }
-      check(response.ok,'Monad Testnet yanıt vermedi.')
-      const res = await response.json()
-      check(res.id===id && !res.error && 'result' in res,'Ağ kaydı okunamadı.')
-      return res.result
+  let requestID = 0, pool = []
+  const endpoints=['https://testnet-rpc.monad.xyz','https://rpc-testnet.monadinfra.com']
+  function readRPC({method,params}) {
+    check(methods.has(method),'Yalnızca okuma işlemleri yapılabilir.')
+    return new Promise((resolve,reject)=>{
+      pool.push({req:{jsonrpc:'2.0',id:++requestID,method,params},resolve,reject})
+      if(pool.length===1)queueMicrotask(flush)
+    })
+  }
+  async function flush(){
+    const batch=pool
+    pool=[]
+    // A batch shares a fixed block tag. Never retry or relay a signature.
+    for(const url of endpoints){
+      try{
+        const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+          credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(5500),
+          body:JSON.stringify(batch.map(b=>b.req))})
+        check(r.ok,'RPC unavailable')
+        const body=await r.json(),rows=Array.isArray(body)?body:[body]
+        const values=batch.map(b=>{
+          const row=rows.find(v=>v.id===b.req.id)
+          check(row&&!row.error&&'result' in row,'Invalid network response')
+          return row.result
+        })
+        batch.forEach((b,i)=>b.resolve(values[i]))
+        return
+      }catch{}
     }
+    batch.forEach(b=>b.reject(Error('Monad Testnet yoğun. Birkaç saniye sonra tekrar dene.')))
   }
   const reader = {wallet:{request:readRPC},account:null,chainId:10143}
   async function connect() {
@@ -64,7 +75,7 @@
       return
     }
     check(s && s === session && s.wallet === window.ethereum, 'Cüzdanı yeniden bağla.')
-    const [n, accounts] = await Promise.all([rpc(s,'eth_chainId'), rpc(s,'eth_accounts')])
+    const [n, accounts] = await Promise.all([s.wallet.request({method:'eth_chainId'}), s.wallet.request({method:'eth_accounts'})])
     check(s === session && testChain(Number(n)) && Number(n) === s.chainId && same(accounts[0],s.account),
       'Cüzdan veya ağ değişti. Yeniden bağlan.')
   }
@@ -96,16 +107,21 @@
     return abi.decodeFunctionResult(fn,raw)[0]
   }
   async function inspect(s,r,receipt=null,event=null) {
-    await guard(s)
+    if(s!==reader)check(s && s===session && s.wallet===window.ethereum,'Cüzdanı yeniden bağla.')
     check(r,'Önce turu yükle.')
     const {address,hashA,hashB} = r
-    const block = await rpc(s,'eth_getBlockByNumber',[receipt?.blockNumber || 'latest',false])
+    const [chain,block] = await Promise.all([rpc(s,'eth_chainId'),rpc(s,'eth_getBlockByNumber',[receipt?.blockNumber || 'latest',false])])
+    check(Number(chain)===s.chainId,'Beklenmeyen ağ.')
     check(block && (!receipt || same(receipt.blockHash,block.hash)),'İşlem bloğu doğrulanamadı.')
     const tag = block.number
     if (!r.fields) {
       const code = await rpc(s,'eth_getCode',[address,tag])
       check(code && code !== '0x','Bu adreste sözleşme bulunamadı.')
-      const fields = await Promise.all(['sponsor','creatorA','creatorB','clipA','clipB','deadline','prize'].map(f=>get(s,address,tag,f)))
+      const fields = Object.keys(artifact.immutableReferences).sort((a,b)=>Number(a)-Number(b)).map((id,i)=>{
+        const at=2+artifact.immutableReferences[id][0].start*2
+        const word='0x'+code.slice(at,at+64)
+        return i<3 ? E.getAddress(E.dataSlice(word,12)) : i<5 ? word : BigInt(word)
+      })
       verifyCode(code,fields)
       check(same(fields[3],hashA) && same(fields[4],hashB),'Klipler bu turun kayıtlı içerikleriyle eşleşmiyor.')
       r.fields = fields
@@ -116,7 +132,7 @@
       ...['votesA','votesB','finalized','winner','pending'].map(f=>get(s,address,tag,f)),
       s===reader ? false : get(s,address,tag,'hasVoted',[s.account])
     ])
-    await guard(s)
+    if(s!==reader)check(s===session && s.wallet===window.ethereum,'Cüzdan değişti.')
     return {
       account:s.account,chainId:s.chainId,address,sponsor,creatorA,creatorB,hashA,hashB,
       votesA:Number(a),votesB:Number(b),deadline:Number(end),now:Number(block.timestamp),
@@ -224,7 +240,7 @@
           (to ? same(receipt.to,to) : !receipt.to && receipt.contractAddress), 'İşlem doğrulanamadı. '+hash)
         return receipt
       }
-      await new Promise(resolve=>setTimeout(resolve,500))
+      await new Promise(resolve=>setTimeout(resolve,1800))
     }
     throw new Error('Makbuz bekleniyor. Tekrar göndermeden kontrol et. '+hash)
   }
