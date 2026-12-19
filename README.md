@@ -98,6 +98,10 @@ From the project root, run `node scripts/package-local.mjs` with Info-ZIP `zip` 
 
 Before distribution, check the **World Tour** label, the 16-second opening with the white plane, both five-second endings and the last frame in New York. The player also supports the earlier five-second opening. Digest checks alone cannot distinguish an older, internally consistent set of clips.
 
+## Watch a round without a wallet
+
+Append `&watch=1` to a shared `?round=0x...` link. An optional `&tx=0x...` points to the finalization transaction. The viewer reads Monad Testnet through the public RPC, checks the contract and both video files, and shows the receipt when verified. Voting still requires a connected wallet.
+
 ## Limits and credits
 
 - A SHA-256 digest identifies the submitted bytes. It cannot establish authorship or guarantee the file remains hosted.

@@ -8,6 +8,38 @@
   const rpc = (s,method,params=[]) => s.wallet.request({method,params})
   const testChain = n => n === 10143 || (n === 31337 && ['localhost','127.0.0.1','[::1]'].includes(location.hostname))
 
+  async function loadArtifact() {
+    if (!artifact) {
+      const response = await fetch('./artifact.json',{cache:'no-store'})
+      check(response.ok,'Sözleşme dosyası okunamadı.')
+      const a = await response.json()
+      abi = new E.Interface(a.abi)
+      artifact = a
+    }
+  }
+  // An isolated, read-only RPC client. Never use an injected provider for a spectator.
+  const methods = new Set(['eth_chainId','eth_getBlockByNumber','eth_getCode','eth_call','eth_getLogs','eth_getTransactionReceipt'])
+  let requestID = 0
+  async function readRPC({method,params}) {
+    check(methods.has(method),'Bu işlem izleme modunda kullanılamaz.')
+    const id = ++requestID
+    for (let attempt=0;attempt<3;attempt++) {
+      const response = await fetch('https://testnet-rpc.monad.xyz',{
+        method:'POST', headers:{'Content-Type':'application/json'}, credentials:'omit',
+        referrerPolicy:'no-referrer', signal:AbortSignal.timeout(10000),
+        body:JSON.stringify({jsonrpc:'2.0',id,method,params})
+      })
+      if ((response.status===429 || response.status>=500) && attempt<2) {
+        await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)))
+        continue
+      }
+      check(response.ok,'Monad Testnet yanıt vermedi.')
+      const res = await response.json()
+      check(res.id===id && !res.error && 'result' in res,'Ağ kaydı okunamadı.')
+      return res.result
+    }
+  }
+  const reader = {wallet:{request:readRPC},account:null,chainId:10143}
   async function connect() {
     check(!busy, 'Bekleyen işlemi tamamla.')
     const wallet = window.ethereum
@@ -19,13 +51,7 @@
     check(first, 'Cüzdan bağlantısını onayla.')
     const account = E.getAddress(first)
     const s = {wallet,account,chainId}
-    if (!artifact) {
-      const response = await fetch('./artifact.json',{cache:'no-store'})
-      check(response.ok,'Sözleşme dosyası okunamadı.')
-      const a = await response.json()
-      abi = new E.Interface(a.abi)
-      artifact = a
-    }
+    await loadArtifact()
     check(!busy,'Bekleyen işlemi tamamla.')
     if (session?.chainId !== chainId) current = null
     session = s
@@ -33,6 +59,10 @@
     return {account,chainId}
   }
   async function guard(s) {
+    if (s===reader) {
+      check(Number(await rpc(reader,'eth_chainId'))===10143,'Monad Testnet ağı doğrulanamadı.')
+      return
+    }
     check(s && s === session && s.wallet === window.ethereum, 'Cüzdanı yeniden bağla.')
     const [n, accounts] = await Promise.all([rpc(s,'eth_chainId'), rpc(s,'eth_accounts')])
     check(s === session && testChain(Number(n)) && Number(n) === s.chainId && same(accounts[0],s.account),
@@ -84,7 +114,7 @@
     const [sponsor,creatorA,creatorB,,,end,pot] = r.fields
     const [a,b,finalized,winner,pending,hasVoted] = await Promise.all([
       ...['votesA','votesB','finalized','winner','pending'].map(f=>get(s,address,tag,f)),
-      get(s,address,tag,'hasVoted',[s.account])
+      s===reader ? false : get(s,address,tag,'hasVoted',[s.account])
     ])
     await guard(s)
     return {
@@ -94,6 +124,78 @@
       paid:finalized && pending === 0n,txHash:receipt?.transactionHash || null,
       blockNumber:Number(tag),event
     }
+  }
+  // A direct receipt link is fastest. For a plain round link seek the one-time
+  // state transition, avoiding broad eth_getLogs scans on public infrastructure.
+  async function locateReceipt(state) {
+    const {address,blockNumber,paid} = state
+    const topics = [abi.getEvent(paid?'Paid':'PaymentDeferred').topicHash]
+    const logs = (lo,hi)=>rpc(reader,'eth_getLogs',[{
+      address,topics,fromBlock:E.toQuantity(lo),toBlock:E.toQuantity(hi)
+    }])
+    let hi=blockNumber, lo=Math.max(0,hi-79)
+    let list=await logs(lo,hi)
+    if (!list.length && lo>0) {
+      hi=lo-1
+      lo=0
+      const data = abi.encodeFunctionData('finalized')
+      while (lo<hi) {
+        const mid=Math.floor((lo+hi)/2), tag=E.toQuantity(mid)
+        const raw=await rpc(reader,'eth_call',[{to:address,data},tag])
+        const final=raw!=='0x' && abi.decodeFunctionResult('finalized',raw)[0]
+        if (final && (!paid || await get(reader,address,tag,'pending')===0n)) hi=mid
+        else lo=mid+1
+      }
+      list=await logs(hi,hi)
+    }
+    check(list.length===1 && !list[0].removed,'Tek bir ödeme kaydı bulunamadı.')
+    return list[0].transactionHash
+  }
+  async function payout(state,hash) {
+    check(E.isHexString(hash,32),'Geçersiz işlem kimliği.')
+    const receipt=await rpc(reader,'eth_getTransactionReceipt',[hash])
+    check(receipt && same(receipt.transactionHash,hash) && Number(receipt.status)===1 &&
+      Number(receipt.blockNumber)<=state.blockNumber,'Makbuz eşleşmiyor.')
+    const block=await rpc(reader,'eth_getBlockByNumber',[receipt.blockNumber,false])
+    check(block && same(block.hash,receipt.blockHash) && block.transactions.some(x=>same(x,hash)),
+      'Makbuzun bloğu eşleşmiyor.')
+    const events=receipt.logs.filter(l=>same(l.address,state.address) && !l.removed && same(l.transactionHash,hash) &&
+      same(l.blockHash,block.hash)).map(l=>abi.parseLog(l)).filter(Boolean)
+    const amount=E.parseEther(state.prize)
+    const event=state.paid?'Paid':'PaymentDeferred'
+    const transfers=events.filter(e=>e.name===event)
+    check(transfers.length===1 && transfers[0].args.amount===amount,'Ödül miktarı doğrulanamadı.')
+    const recipient=transfers[0].args[0]
+    const tally=events.find(e=>e.name==='Finalized')?.args
+    if (tally) {
+      check(tally.winner===state.winner && tally.amount===amount && Number(tally.votesA)===state.votesA &&
+        Number(tally.votesB)===state.votesB && (recipient===state.winner || events.some(e=>e.name==='PaymentDeferred')),
+        'Sonuç eşleşmiyor.')
+    } else {
+      // A successful claim after deferral may pay a different, winner-authorized address.
+      check(state.paid && recipient!==E.ZeroAddress && recipient!==state.address,'Alıcı doğrulanamadı.')
+    }
+    return {event,txHash:hash,blockNumber:Number(receipt.blockNumber),recipient:state.paid?recipient:null}
+  }
+  let watched
+  async function observe(address,hashA,hashB,tx=null) {
+    check(E && E.isAddress(address) && E.getAddress(address)!==E.ZeroAddress,'Geçerli bir tur adresi gerekli.')
+    await loadArtifact()
+    const r={address:E.getAddress(address),...hashes(hashA,hashB)}
+    if (!watched || watched.address!==r.address || watched.hashA!==r.hashA || watched.hashB!==r.hashB) watched=r
+    const state=await inspect(reader,watched)
+    if (state.finalized) {
+      const expected=state.votesA===state.votesB?state.sponsor:state.votesA>state.votesB?state.creatorA:state.creatorB
+      check(state.winner===expected,'Kazanan adresi eşleşmiyor.')
+      try {
+        const proof=await payout(state,tx || await locateReceipt(state))
+        Object.assign(state,proof)
+      } catch {
+        // Do not label the result as a verified receipt when archive access is missing.
+        state.receiptUnavailable=true
+      }
+    }
+    return state
   }
   async function load(address,hashA,hashB) {
     check(!busy,'Bekleyen işlemi tamamla.')
@@ -198,7 +300,7 @@
     })
   }
   window.MatchNet = Object.freeze({
-    connect,deploy,load,read:()=>inspect(session,current),
+    connect,deploy,load,observe,read:()=>inspect(session,current),
     vote:choice=>write('vote',[choice==='A'?0:choice==='B'?1:choice]),
     finalize:()=>write('finalize',[]),
     claim:async recipient=>write('claim',[E.getAddress(recipient)])

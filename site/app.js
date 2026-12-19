@@ -5,8 +5,10 @@
  const params=new URLSearchParams(location.search)
  const get=k=>{try{return localStorage.getItem('mc.'+k)}catch{return null}}
  const put=(k,v)=>{try{localStorage.setItem('mc.'+k,v)}catch{}}
- let linked=params.get('round'),practice=local&&!params.has('round'),en=get('lang')==='en'
- let state=null,choice=null,busy=false,initializing=practice,refreshing=false,elapsed=0,epoch=0,tm
+ const watching=params.get('watch')==='1'
+ let linked=params.get('round'),practice=local&&!params.has('round')&&!watching,en=get('lang')==='en'
+ let checkedClips=null,watchError=''
+ let state=null,choice=null,busy=false,initializing=practice||watching,refreshing=false,elapsed=0,epoch=0,tm
  const t=(a,b)=>en?b:a
  const txt=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
  const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node}
@@ -65,12 +67,19 @@
    modal.close();install(s)
   }})
  }
- $('network').onclick=setup
+ function join(){
+  const url=new URL(location.href)
+  url.searchParams.delete('watch');url.searchParams.delete('tx')
+  location.assign(url.href)
+ }
+ $('network').onclick=watching?details:setup
  function claim(){
   pop(t('Ödülü al','Collect prize'),'<form id="payout"><label>'+t('Alıcı adresi','Recipient address')+'<input id="recipient" required placeholder="0x…" pattern="0x[0-9a-fA-F]{40}"></label><button class="primary">'+t('Ödemeyi onayla','Confirm payout')+'</button></form>')
   $('payout').onsubmit=e=>{e.preventDefault();const to=$('recipient').value;modal.close();act('claim',to)}
  }
  function action(){
+  if(watching&&!state)return initializing?'loading':'retry'
+  if(watching&&!state.finalized)return 'join'
   if(!state)return practice?'start':'connect'
   if(state.finalized){
    if(!state.paid && !practice && state.account===state.winner)return 'claim'
@@ -84,6 +93,8 @@
   const s=state,op=action(),n=left()
   txt('status',!s?(practice?t('Hazır','Ready'):'—'):s.finalized?t('Bitti','Final'):n?clock(n):t('Kapandı','Closed'))
   const button={
+   loading:t('Tur doğrulanıyor…','Verifying round…'),retry:t('Yeniden dene','Try again'),
+   join:n?t('Cüzdanla katıl  →','Join with wallet  →'):t('Cüzdanla aç  →','Open with wallet  →'),
    start:t('Oylamayı başlat  →','Start voting  →'),connect:t('Cüzdanı bağla  →','Connect wallet  →'),
    pick:t('Önce bir sahne seç','Choose a cut first'),vote:t('Oy ver','Vote')+'   ·   '+(choice===0?'A':'B'),
    wait:t('Oy kaydedildi  ✓','Vote recorded  ✓'),finalize:t('Turu sonuçlandır  →','Finalize round  →'),
@@ -102,7 +113,11 @@
   $('ballot').hidden=!chosen&&!s
   txt('selection',badge)
   txt('ballotTime',s&&!s.finalized?clock(n):'')
-  const info=!s?(practice?(choice===null?t('25 sn yerel prova · Cüzdan gerekmez','25s local rehearsal · No wallet needed'):t('25 sn süre · Sonraki adımda oyunu onayla.','Starts a 25s round. Confirm your vote next.')):t('Oy vermek için test cüzdanını bağla.','Connect a test wallet to vote.')):
+  const info=watching&&!s?(watchError||t('Sözleşme ve klipler kontrol ediliyor.','Checking contract and clips.')):
+   watching&&watchError?watchError:
+   watching&&s.receiptUnavailable?t('Tur doğrulandı. İşlem makbuzu doğrulanamadı.','Round verified. Receipt not verified.'):
+   watching&&!s.finalized?(n?t('İzleme modu · Oy vermek için cüzdanla katıl.','Watching · Join with a wallet to vote.'):t('Sonuçlandırma bekleniyor.','Waiting for finalization.')):
+   !s?(practice?(choice===null?t('25 sn yerel prova · Cüzdan gerekmez','25s local rehearsal · No wallet needed'):t('25 sn süre · Sonraki adımda oyunu onayla.','Starts a 25s round. Confirm your vote next.')):t('Oy vermek için test cüzdanını bağla.','Connect a test wallet to vote.')):
    s.finalized?(s.paid?(tie?t('Ödül iade edildi.','Prize refunded.'):t('Ödül aktarıldı.','Prize sent.')):t('Ödeme bekliyor.','Payment pending.')):
    !n?t('Oylama kapandı. Sonucu herkes açıklayabilir.','Voting closed. Anyone can finalize.'):
    s.hasVoted?t('Süre bitince sonucu açıkla.','Finalize after the countdown.'):t('Her adres bir kez oy verebilir.','One vote per address.')
@@ -110,15 +125,16 @@
  }
  function render(){
   const s=state,done=s?.finalized
-  txt('question',done?t('Tur sonucu','Round result'):t('Finali sen seç','Choose the ending'))
+  txt('question',watching&&!done?t('Turu izle','Watch the round'):done?t('Tur sonucu','Round result'):t('Finali sen seç','Choose the ending'))
   txt('lead',done?t('İki sahneyi de tekrar izleyebilirsin.','Replay either ending below.'):
+   watching?t('İki sahneyi de izle. Oylar ve sonuç ağdan gelir.','Watch both cuts. Votes and results come from the network.'):
    s?.hasVoted?t('Sahneleri tekrar izlemek oyunu değiştirmez.','Replaying the clips won’t change your vote.'):
    t('İzlemek için bir final seç. “Oy ver” ile onayla.','Tap a card to preview. Press “Vote” to confirm.'))
   txt('net',practice?t('Yerel prova','Local demo'):s?.chainId===31337?t('Yerel test','Local test'):'Monad Testnet')
   txt('prize',s?amount(s):practice?t('0,01 test birimi','0.01 test units'):'—')
   txt('ballots',s?String(s.votesA+s.votesB):practice?'0':'—')
   txt('where',practice?'Ganache · 31337':s?.chainId===31337?t('Yerel ağ · 31337','Local · 31337'):'Monad Testnet · 10143')
-  txt('netnote',practice?t('Yerel prova · Test bakiyesi','Local rehearsal · Test funds'):s?short(s.account):t('Bağlantı yok','Not connected'))
+  txt('netnote',watching?(s?t('İzleme modu','Read only'):t('Bağlı değil','Not connected')):practice?t('Yerel prova · Test bakiyesi','Local rehearsal · Test funds'):s?short(s.account):t('Bağlantı yok','Not connected'))
   $('share').hidden=practice||!s
   $('reset').hidden=!practice||!s
   for(const [i,k] of ['A','B'].entries()){
@@ -133,13 +149,13 @@
   if(done){
    const tie=pick(s)===null
    const line=s.paid?(tie?t('Ödül iade edildi','Prize refunded'):t('Ödül ödendi','Prize paid')):t('Ödeme bekliyor','Payment pending')
-   const receipt=el('button',t('Makbuz ↗','Receipt ↗'));receipt.onclick=details
-   result.replaceChildren(el('strong',line),amount(s)+' → '+short(s.recipient||s.winner),receipt)
+   const receipt=el('button',s.receiptUnavailable?t('Tur kaydı ↗','Round details ↗'):t('Makbuz ↗','Receipt ↗'));receipt.onclick=details
+   result.replaceChildren(el('strong',line),amount(s)+(s.receiptUnavailable&&s.paid?'':' → '+short(s.recipient||s.winner)),receipt)
   }
   timer()
  }
  async function act(op,value){
-  if(busy)return
+  if(busy||watching)return
   busy=true;timer()
   const token=++epoch
   try {
@@ -161,7 +177,9 @@
  }
  $('action').onclick=()=>{
   const op=action()
-  if(op==='connect')setup()
+  if(op==='retry')startRead()
+  else if(op==='join')join()
+  else if(op==='connect')setup()
   else if(op==='claim')claim()
   else if(op==='details')details()
   else if(op==='replay'){choice=pick(state);render();Film.winner(choice,state.winner)}
@@ -170,22 +188,30 @@
  $('reset').onclick=()=>act('reset')
  for(const [i,k] of ['A','B'].entries())$(k).onclick=()=>{choice=i;Film.play(i);render()}
  $('share').onclick=async()=>{
-  try{await navigator.clipboard.writeText(location.href);toast(t('Tur bağlantısı kopyalandı.','Round link copied.'))}
-  catch{pop(t('Tur bağlantısı','Round link'));$('body').append(el('code',location.href))}
+  const url=new URL(location.href)
+  if(watching && state?.txHash && state.paid)url.searchParams.set('tx',state.txHash)
+  try{await navigator.clipboard.writeText(url.href);toast(t('Tur bağlantısı kopyalandı.','Round link copied.'))}
+  catch{pop(t('Tur bağlantısı','Round link'));$('body').append(el('code',url.href))}
  }
  function details(){
   const s=state
   pop(s?.finalized?t('Ödeme kaydı','Payout record'):t('Tur kaydı','Round details'))
   const body=$('body')
-  if(!s){body.append(el('p',practice?t('Kayıt için yerel provayı başlat.','Start a rehearsal to view the record.'):t('Cüzdan bağlayıp bir tur seç.','Connect a wallet and select a round.')));return}
+  if(!s){body.append(el('p',watching?(watchError||t('Tur doğrulanıyor…','Verifying round…')):practice?t('Kayıt için yerel provayı başlat.','Start a rehearsal to view the record.'):t('Cüzdan bağlayıp bir tur seç.','Connect a wallet and select a round.')));return}
   const row=(k,v)=>{body.append(el('span',k),el('code',v))}
   body.append(el('b',s.chainId===31337?t('Yerel test · 31337','Local test · 31337'):'Monad Testnet · 10143'))
   const tie=pick(s)===null
   const status=s.finalized?(s.paid?(tie?t('İade edildi','Refunded'):t('Ödendi','Paid')):t('Beklemede','Pending')):t('Ödül kilitli','Prize locked')
   body.append(el('p',status+' · '+amount(s)+'   /   A '+s.votesA+'  —  B '+s.votesB))
   if(s.finalized)row(tie?t('İade · Destekçi','Refund · Sponsor'):name(pick(s)),s.winner)
-  if(s.recipient)row(t('Alıcı','Recipient'),s.recipient)
+  if(watching&&s.receiptUnavailable){
+   body.append(el('p',t('İşlem makbuzu doğrulanamadı. Sonuç sözleşmeden okundu.','Could not verify the receipt. The result comes from the contract.')))
+   const retry=el('button',t('Yeniden dene','Try again'));retry.onclick=()=>{modal.close();startRead()}
+   body.append(retry)
+  }
+  if(s.recipient&&s.recipient!==s.winner)row(t('Alıcı','Recipient'),s.recipient)
   if(s.txHash){
+   if(watching)body.append(el('b',t('İşlem doğrulandı ✓','Transaction verified ✓')))
    row(s.event+'  ·  '+t('Blok','Block')+' '+s.blockNumber,s.txHash)
    if(s.chainId===10143){
     const link=el('a',t('İşlemi görüntüle ↗','View transaction ↗'))
@@ -193,14 +219,19 @@
    }
   }
   row(t('Sözleşme','Contract'),s.address)
+  if(watching){
+   const link=el('a',t('Sözleşmeyi görüntüle ↗','View contract ↗'))
+   link.href='https://testnet.monadvision.com/address/'+s.address;link.target='_blank';link.rel='noopener noreferrer';body.append(link)
+  }
   const extra=el('details','');extra.append(el('summary',t('Klipler ve cüzdanlar','Clips and wallets')))
-  for(const [k,v] of [['A · SHA-256',s.hashA],['B · SHA-256',s.hashB],['A · Tokyo',s.creatorA],['B · '+t('Ege','Aegean'),s.creatorB],[t('Destekçi','Sponsor'),s.sponsor],[t('İzleyici adresi','Viewer wallet'),s.account]])extra.append(el('span',k),el('code',v))
+  for(const [k,v] of [['A · SHA-256',s.hashA],['B · SHA-256',s.hashB],['A · Tokyo',s.creatorA],['B · '+t('Ege','Aegean'),s.creatorB],[t('Destekçi','Sponsor'),s.sponsor],[t('İzleyici adresi','Viewer wallet'),s.account]])if(v)extra.append(el('span',k),el('code',v))
   body.append(extra)
  }
  $('more').onclick=details
  $('how').onclick=()=>{
   pop(t('Nasıl çalışır?','How it works'))
   for(const line of [
+   watching?t('Bu bağlantı salt okunur. Sözleşme kodu ve iki klip kontrol edilir. Cüzdan gerekmez.','This link is read only. The contract code and both clips are checked. No wallet is needed.'):
    t('A veya B ile finali önizle. Film oynarken yaptığın seçim, açılıştan sonra gösterilir. “Oy ver” düğmesiyle seçimini onayla.','Preview either ending with A or B. During the opening, your pick plays next. Press “Vote” to confirm.'),
    t('Destekçi ödülü sözleşmeye yatırır. Her adres bir kez oy verebilir. Oylar herkese açıktır.','The sponsor locks the prize. Each wallet gets one public vote.'),
    t('Süre bitince herkes turu sonuçlandırabilir. Ödül kazanan üreticiye gider. Eşitlikte destekçiye döner.','Anyone can finalize after voting ends. The winning creator gets the prize. A tie refunds the sponsor.'),
@@ -219,20 +250,39 @@
   ++epoch;busy=false;install(null)
   toast(t('Ağ veya hesap değişti. Yeniden bağlan.','Account or network changed. Reconnect.'))
  }
- for(const ev of ['chainChanged','accountsChanged','disconnect'])window.ethereum?.on?.(ev,disconnect)
+ if(!watching)for(const ev of ['chainChanged','accountsChanged','disconnect'])window.ethereum?.on?.(ev,disconnect)
  async function refresh(initial=false){
-  if(refreshing||busy||(!initial&&(!state||state.finalized&&!practice))||document.hidden&&!initial)return
+  if(refreshing||busy||(!initial&&(!state||state.finalized&&!practice&&(!watching||state.paid)))||document.hidden&&!initial)return
   const token=epoch
   refreshing=true
   try{
-   const s=practice?await api():await net.read()
-   if(initial||s?.address!==state?.address)await verify(s)
+   let s
+   if(watching){
+    if(!ethers.isAddress(linked))throw Error(t('Geçerli bir tur adresi gerekli.','A valid round address is required.'))
+    if(initial||!checkedClips)checkedClips=await digests()
+    s=await net.observe(linked,checkedClips.city,checkedClips.sea,params.get('tx'))
+    watchError=''
+   }else{
+    s=practice?await api():await net.read()
+    if(initial||s?.address!==state?.address)await verify(s)
+   }
    if(token===epoch&&!busy)install(s)
-  }catch(e){if(initial)toast(e.message)}
+  }catch(e){
+   if(watching){
+    watchError=en?'Unable to verify the round. Check the address and connection.':String(e.message||'Tur doğrulanamadı.').slice(0,100)
+    if(initial)install(null)
+    else timer()
+   }else if(initial)toast(e.message)
+  }
   finally{refreshing=false}
  }
+ function startRead(){
+  if(refreshing)return
+  initializing=true;watchError='';timer()
+  refresh(true).finally(()=>{initializing=false;timer()})
+ }
  language()
- if(practice)refresh(true).finally(()=>{initializing=false;timer()})
+ if(practice||watching)startRead()
  setInterval(timer,300)
- setInterval(()=>refresh(),2500)
+ setInterval(()=>refresh(),watching?6500:2500)
 })()
