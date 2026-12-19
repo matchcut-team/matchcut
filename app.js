@@ -5,7 +5,7 @@
  const params=new URLSearchParams(location.search)
  const get=k=>{try{return localStorage.getItem('mc.'+k)}catch{return null}}
  const put=(k,v)=>{try{localStorage.setItem('mc.'+k,v)}catch{}}
- let watching=params.get('watch')==='1'
+ let watching=params.get('watch')==='1'||(!local&&params.has('round'))
  let guest=!watching&&!params.has('round')&&(!local||params.get('guest')==='1')
  let linked=params.get('round'),practice=local&&!params.has('round')&&!watching&&!guest,en=get('lang')==='en'
  let checkedClips=null,watchError=''
@@ -336,6 +336,7 @@
    }
    if(token===epoch&&!busy)install(s)
   }catch(e){
+   if(token!==epoch||busy)return
    if(watching){
     watchError=en?'Unable to verify the round. Check the address and connection.':String(e.message||'Tur doğrulanamadı.').slice(0,100)
     if(initial)install(null)

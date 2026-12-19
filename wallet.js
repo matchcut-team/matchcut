@@ -51,15 +51,36 @@
     batch.forEach(b=>b.reject(Error('Monad Testnet yoğun. Birkaç saniye sonra tekrar dene.')))
   }
   const reader = {wallet:{request:readRPC},account:null,chainId:10143}
+  // Offer Monad Testnet on the user's click: switch first, add it if the wallet does not know it.
+  const MONAD = {chainId:'0x279f',chainName:'Monad Testnet',nativeCurrency:{name:'MON',symbol:'MON',decimals:18},
+    rpcUrls:['https://testnet-rpc.monad.xyz'],blockExplorerUrls:['https://testnet.monadvision.com']}
+  async function ensureChain(wallet) {
+    let n = Number(await wallet.request({method:'eth_chainId'}))
+    if (testChain(n)) return n
+    try {
+      await wallet.request({method:'wallet_switchEthereumChain',params:[{chainId:MONAD.chainId}]})
+    } catch (e) {
+      const nested = e?.data?.originalError
+      const reason = (e?.code == null || e.code === -32603) && nested?.code != null ? nested : e
+      if (reason?.code !== 4902) throw reason
+      await wallet.request({method:'wallet_addEthereumChain',params:[MONAD]})
+      if (Number(await wallet.request({method:'eth_chainId'})) !== 10143) {
+        await wallet.request({method:'wallet_switchEthereumChain',params:[{chainId:MONAD.chainId}]})
+      }
+    }
+    n = Number(await wallet.request({method:'eth_chainId'}))
+    check(testChain(n), 'Monad Testnet (10143) ağına geç.')
+    return n
+  }
   async function connect() {
     check(!busy, 'Bekleyen işlemi tamamla.')
     const wallet = window.ethereum
     check(wallet?.request, 'Tarayıcı cüzdanı bulunamadı.')
     check(E, 'ethers yüklenemedi.')
-    const chainId = Number(await wallet.request({method:'eth_chainId'}))
-    check(testChain(chainId), 'Monad Testnet (10143) ağına geç.')
+    // Ask for the account first: some wallets refuse a chain switch from a site that is not connected yet.
     const [first] = await wallet.request({method:'eth_requestAccounts'})
     check(first, 'Cüzdan bağlantısını onayla.')
+    const chainId = await ensureChain(wallet)
     const account = E.getAddress(first)
     const s = {wallet,account,chainId}
     await loadArtifact()
@@ -216,7 +237,6 @@
   async function load(address,hashA,hashB) {
     check(!busy,'Bekleyen işlemi tamamla.')
     const s = session, r = {address:E.getAddress(address),...hashes(hashA,hashB)}
-    current = null
     const result = await inspect(s,r)
     check(!busy && s === session,'Tur değişti. Yeniden yükle.')
     current = r
