@@ -8,13 +8,14 @@
     pop(t('Tur bağlantısı','Connect to a round'),`
       <section id="setup">
         <p>Monad Testnet · 10143${local?t(' veya yerel test · 31337',' or local test · 31337'):''}</p>
+        <p id="roundHint">${linked?t('Bağlanınca tur açılır. Oyunu ayrıca onaylayacaksın.','Connect to open the round. Confirm your vote separately.'):t('Tur bağlantısını veya sözleşme adresini kullan. Oy için test MON gerekir.','Use an invite or contract address. Voting requires test MON.')}</p>
         <button type="button" id="connectWallet" class="primary">${t('Cüzdanı bağla','Connect wallet')}</button>
         <div id="setupAccount" hidden>
           <b id="setupNetwork"></b><code id="setupAddress"></code>
         </div>
         <div id="setupForms" hidden>
           <form id="joinRound">
-            <label>${t('Turun sözleşme adresi','Round contract address')}<input id="roundAddress" ${address}></label>
+            <label>${t('Tur bağlantısı veya sözleşme adresi','Round link or contract address')}<input id="roundAddress" ${address}></label>
             <button class="primary" type="submit">${t('Tura katıl','Join round')}</button>
           </form>
           <details id="newRound">
@@ -36,6 +37,13 @@
     const msg=(tr,eng)=>{status.textContent=t(tr,eng)}
     const active=()=>root.isConnected && root.closest('dialog')?.open!==false
     $('roundAddress').value=linked||''
+    const input=$('roundAddress')
+    input.removeAttribute('maxlength')
+    input.placeholder='https://…?round=0x… / 0x…'
+    input.oninput=()=>{
+      const raw=input.value.trim()
+      try{input.value=new URL(raw).searchParams.get('round')||raw}catch{input.value=raw}
+    }
     err.textContent=''
     let busy=false
     async function run(fn) {
@@ -66,6 +74,13 @@
       $('setupForms').hidden=$('setupAccount').hidden=false
       connect.classList.remove('primary')
       connect.textContent=t('Bağlantıyı yenile','Reconnect wallet')
+      if(linked && input.value===linked && /^0x[0-9a-fA-F]{40}$/.test(linked)){
+        msg('Tur ve klipler doğrulanıyor…','Checking round and clips…')
+        const {city,sea}=await digests()
+        if(!active())return
+        const state=await net.load(linked,city,sea)
+        if(active())await ready(state)
+      }
     })
     for (const form of root.querySelectorAll('form')) {
       form.onsubmit=event=>{
