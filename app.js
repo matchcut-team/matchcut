@@ -6,7 +6,8 @@
  const get=k=>{try{return localStorage.getItem('mc.'+k)}catch{return null}}
  const put=(k,v)=>{try{localStorage.setItem('mc.'+k,v)}catch{}}
  const watching=params.get('watch')==='1'
- let linked=params.get('round'),practice=local&&!params.has('round')&&!watching,en=get('lang')==='en'
+ let guest=!watching&&!params.has('round')&&(!local||params.get('guest')==='1')
+ let linked=params.get('round'),practice=local&&!params.has('round')&&!watching&&!guest,en=get('lang')==='en'
  let checkedClips=null,watchError=''
  let state=null,choice=null,busy=false,initializing=practice||watching,refreshing=false,elapsed=0,epoch=0,tm
  const t=(a,b)=>en?b:a
@@ -62,8 +63,8 @@
  }
  function setup(){
   window.openSetup({en,pop,linked,digests,ready:s=>{
-   ++epoch;practice=false;linked=s.address;busy=false
-   const url=new URL(location.href);url.searchParams.set('round',linked);history.replaceState({},'',url)
+   ++epoch;practice=false;guest=false;linked=s.address;busy=false
+   const url=new URL(location.href);url.searchParams.delete('guest');url.searchParams.set('round',linked);history.replaceState({},'',url)
    modal.close();install(s)
   }})
  }
@@ -73,6 +74,58 @@
   location.assign(url.href)
  }
  $('network').onclick=watching?details:setup
+ $('guestConnect').onclick=setup
+ const cutId=()=>choice===0?'filmA':'filmB'
+ function saved(){
+  try{
+   const ids=JSON.parse(get('saved'))
+   return Array.isArray(ids)?[...new Set(ids.filter(x=>['filmA','filmB','intro','city','sea','demo'].includes(x)))]:[]
+  }catch{return []}
+ }
+ function list(){
+  const ids=saved(),active=ids.includes(cutId())
+  $('saveCut').setAttribute('aria-pressed',String(active))
+  txt('saveLabel',active?t('Kaydedildi','Saved'):t('Kaydet','Save'))
+  txt('myList',t('Kaydettiğin filmler','Your saved films')+(ids.length?' · '+ids.length:''))
+ }
+ $('saveCut').onclick=()=>{
+  if(!guest||choice===null)return
+  const ids=saved(),id=cutId(),remove=ids.includes(id)
+  const next=remove?ids.filter(x=>x!==id):[id,...ids]
+  try{localStorage.setItem('mc.saved',JSON.stringify(next))}
+  catch{return toast(t('Tarayıcı kaydetmeye izin vermedi.','Browser storage is unavailable.'))}
+  list()
+  toast(remove?t('Listenden kaldırıldı.','Removed from your list.'):t('Bu cihazda profiline kaydedildi.','Saved to your profile on this device.'))
+ }
+ window.addEventListener('storage',e=>{if(e.key==='mc.saved')list()})
+ window.addEventListener('pageshow',list)
+ $('shareCut').onclick=async()=>{
+  if(!guest||choice===null)return
+  const url=new URL('explore.html#'+cutId(),location.href).href
+  const title='MATCHCUT · '+name(choice)
+  if(navigator.share)try{await navigator.share({title,url});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast(t('Film bağlantısı kopyalandı.','Film link copied.'))}
+  catch{pop(title);$('body').append(el('code',url))}
+ }
+ function guestPrompt(){
+  const first=$('intro'),selected=choice!==null
+  const running=!first.paused&&!first.ended
+  const full=selected&&Number($('seek').max)>18
+  const complete=full&&$('player').classList.contains('at-cut')
+  const label=selected?(complete?t('Tekrar izle','Replay'):t('Tam filmi izle','Play full film'))+'  ·  00:21  ▶':
+   running?t('Duraklat  Ⅱ','Pause  Ⅱ'):
+   first.ended?t('Açılışı tekrar izle  ↻','Replay opening  ↻'):
+   first.currentTime>0?t('Devam et  ▶','Resume  ▶'):t('Açılışı izle  ·  00:16  ▶','Play opening  ·  00:16  ▶')
+  txt('action',label)
+  txt('note',selected?t('Bu seçim yalnızca senin filmini değiştirir.','This choice only changes your cut.'):t('Cüzdan gerekmez.','No wallet needed.'))
+ }
+ function showCut(){
+  if(choice===null)$('smallPlay').click()
+  else Film.winner(choice,'')
+  const r=$('player').getBoundingClientRect()
+  if(r.top<0||r.bottom>innerHeight)$('player').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  guestPrompt()
+ }
  function claim(){
   pop(t('Ödülü al','Collect prize'),'<form id="payout"><label>'+t('Alıcı adresi','Recipient address')+'<input id="recipient" required placeholder="0x…" pattern="0x[0-9a-fA-F]{40}"></label><button class="primary">'+t('Ödemeyi onayla','Confirm payout')+'</button></form>')
   $('payout').onsubmit=e=>{e.preventDefault();const to=$('recipient').value;modal.close();act('claim',to)}
@@ -90,6 +143,7 @@
   return choice===null?'pick':'vote'
  }
  function timer(){
+  if(guest){guestPrompt();return}
   const s=state,op=action(),n=left()
   txt('status',!s?(practice?t('Hazır','Ready'):'—'):s.finalized?t('Bitti','Final'):n?clock(n):t('Kapandı','Closed'))
   const button={
@@ -125,8 +179,14 @@
  }
  function render(){
   const s=state,done=s?.finalized
+  document.body.classList.toggle('isGuest',guest)
+  $('stats').hidden=guest
+  $('cutStats').hidden=$('pilot').hidden=!guest
+  $('roundBar').hidden=guest
+  $('cutTools').hidden=!guest||choice===null
+  list()
   txt('question',watching&&!done?t('Turu izle','Watch the round'):done?t('Tur sonucu','Round result'):t('Finali sen seç','Choose the ending'))
-  txt('lead',done?t('İki sahneyi de tekrar izleyebilirsin.','Replay either ending below.'):
+  txt('lead',guest?t('Bir sahneyi önizle, ardından seçtiğin finalle tüm filmi izle.','Preview either ending, then watch the full film with your pick.'):done?t('İki sahneyi de tekrar izleyebilirsin.','Replay either ending below.'):
    watching?t('İki sahneyi de izle. Oylar ve sonuç ağdan gelir.','Watch both cuts. Votes and results come from the network.'):
    s?.hasVoted?t('Sahneleri tekrar izlemek oyunu değiştirmez.','Replaying the clips won’t change your vote.'):
    t('İzlemek için bir final seç. “Oy ver” ile onayla.','Tap a card to preview. Press “Vote” to confirm.'))
@@ -152,6 +212,11 @@
    const receipt=el('button',s.receiptUnavailable?t('Tur kaydı ↗','Round details ↗'):t('Makbuz ↗','Receipt ↗'));receipt.onclick=details
    result.replaceChildren(el('strong',line),amount(s)+(s.receiptUnavailable&&s.paid?'':' → '+short(s.recipient||s.winner)),receipt)
   }
+  if(guest){
+   $('ballot').hidden=choice===null
+   txt('selection',choice===null?'':t('Senin finalin','Your ending')+' · '+name(choice))
+   txt('ballotTime','')
+  }
   timer()
  }
  async function act(op,value){
@@ -176,6 +241,7 @@
   finally{if(token===epoch){busy=false;timer()}}
  }
  $('action').onclick=()=>{
+  if(guest)return showCut()
   const op=action()
   if(op==='retry')startRead()
   else if(op==='join')join()
@@ -231,6 +297,7 @@
  $('how').onclick=()=>{
   pop(t('Nasıl çalışır?','How it works'))
   for(const line of [
+   guest?t('A veya B ile son sahneyi seç. Tam filmi izle, kaydet veya bağlantısını paylaş. Seçimin oy sayılmaz.','Choose A or B. Play, save or share your cut. Your personal choice does not cast a vote.'):
    watching?t('Bu bağlantı salt okunur. Sözleşme kodu ve iki klip kontrol edilir. Cüzdan gerekmez.','This link is read only. The contract code and both clips are checked. No wallet is needed.'):
    t('A veya B ile finali önizle. Film oynarken yaptığın seçim, açılıştan sonra gösterilir. “Oy ver” düğmesiyle seçimini onayla.','Preview either ending with A or B. During the opening, your pick plays next. Press “Vote” to confirm.'),
    t('Destekçi ödülü sözleşmeye yatırır. Her adres bir kez oy verebilir. Oylar herkese açıktır.','The sponsor locks the prize. Each wallet gets one public vote.'),

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111212">
+<title>Stüdyo · MATCHCUT</title>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="font.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="club.css">
+<script src="studio.js" defer></script></head>
+<body>
+<svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="dl" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="triangle" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></symbol>
+<symbol id="splice" viewBox="0 0 24 24"><path d="M13 3 8 21m-3-5H2V8h5m10 0h5v8h-7"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5M4 15v5h16v-5"/></symbol>
+<symbol id="rewind" viewBox="0 0 24 24"><path d="M4 5v14m15-14L8 12l11 7z"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+</svg>
+<div id="mcNav"></div>
+<main class="wrap">
+<div class="heading">
+<div><div class="label"><i></i> <span data-en="PAPER PLANE">KÂĞIT UÇAK</span> <b>/</b> 01</div>
+<h1 data-en="Make your ending.">Finalini kurgula.</h1></div>
+<button id="save"><svg><use href="#dl"/></svg><span data-en="Export settings">Ayarları indir</span></button>
+</div>
+<div class="layout">
+<section class="desk">
+<div id="viewer">
+<div id="screen">
+<video muted playsinline preload="metadata" id="intro" src="intro.mp4" poster="last.jpg"></video>
+<video muted playsinline preload="auto" id="ending" src="city.mp4" poster="city.jpg" hidden></video>
+<img id="still" src="last.jpg" alt="">
+<div class="stamp"><i></i><span id="frameTitle"></span></div>
+<button class="play" id="play"><svg><use id="playIcon" href="#triangle"/></svg></button>
+</div>
+<div class="controls">
+<button id="back"><svg><use href="#rewind"/></svg></button>
+<output id="time">00:16.0</output><span class="total">/ 00:21</span>
+<button id="cut"><svg><use href="#splice"/></svg><span data-en="Preview cut">Geçişi izle</span></button>
+<button id="full"><svg><use href="#full"/></svg></button>
+</div>
+<div id="timeline">
+<div class="strip"><div id="frames"></div><div class="tail"><img id="thumb" src="city.jpg" alt=""><span id="tailLabel">A</span></div></div>
+<div id="needle"></div><input id="seek" type="range" step="0.01" min="0" max="21" value="16" aria-label="Film">
+</div>
+<div class="ticks"><span>00:00</span><span>00:16</span><span>00:21</span></div>
+</div>
+</section>
+<aside>
+<h2 data-en="Pick a continuation">Devam sahneni seç</h2>
+<p data-en="Start on the last frame. Keep the plane moving to the right.">Son kareden başla. Uçak sağa doğru ilerlesin.</p>
+<div class="options">
+<button data-clip="city" aria-pressed="true"><img src="city.jpg" alt=""><span><small>A &nbsp; / &nbsp; 05 s</small><strong data-en="Tokyo Express">Tokyo treni</strong></span><svg><use href="#check"/></svg></button>
+<button data-clip="sea" aria-pressed="false"><img src="sea.jpg" alt=""><span><small>B &nbsp; / &nbsp; 05 s</small><strong data-en="Aegean boat">Ege’de tekne</strong></span><svg><use href="#check"/></svg></button>
+</div>
+<input id="file" type="file" hidden accept="video/*">
+<button id="pick"><svg><use href="#upload"/></svg><span data-en="Choose a local clip">Cihazdan video seç</span></button>
+<p class="hint" data-en="At least 5 s · Your video stays on this device.">En az 5 sn · Video cihazında kalır.</p>
+<div id="trimBox" hidden>
+<div class="trimTop"><label for="trim" id="filename"></label><output id="inOut"></output></div>
+<input id="trim" type="range" min="0" value="0" step="0.01">
+</div>
+<div id="notice" role="status"></div>
+<button id="watch"><svg><use href="#triangle"/></svg><span data-en="Watch full cut">Baştan izle</span><span>21 s</span></button>
+</aside>
+</div>
+<section class="kit">
+<img src="last.jpg" alt=""><div><h2 data-en="Your starting frame">Başlangıç karen</h2><p data-en="New York · 16:9 · 1920 × 1080">New York · 16:9 · 1920 × 1080</p></div>
+<a href="last.jpg" download="MATCHCUT-New-York.jpg"><svg><use href="#dl"/></svg><span data-en="Last frame">Son kare</span> <small>JPG</small></a>
+<a href="intro.mp4" download="MATCHCUT-Intro.mp4"><svg><use href="#dl"/></svg><span data-en="Opening">Açılış</span> <small>MP4</small></a>
+</section>
+<footer data-en="Silent preview. Export saves edit settings as JSON. It does not publish a video or enter a round.">Önizleme sessizdir. İndirdiğin JSON yalnızca kurgu ayarlarını içerir. Videon yayımlanmaz ve oylamaya katılmaz.</footer>
+</main><script src="club.js"></script></body></html>

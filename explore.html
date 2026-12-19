@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111212">
+<title>Keşfet · MATCHCUT</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="font.css">
+<link rel="stylesheet" href="explore.css">
+<link rel="stylesheet" href="club.css">
+<script defer src="explore.js"></script>
+</head>
+<body>
+<div id="mcNav"></div>
+<svg aria-hidden="true" class="exDefs" xmlns="http://www.w3.org/2000/svg">
+<symbol id="exSearch" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="exSave" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/></symbol>
+<symbol id="exPlay" viewBox="0 0 24 24"><path fill="currentColor" d="M6.5 4 20 12 6.5 20Z"/></symbol>
+<symbol id="exClose" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="exLink" viewBox="0 0 24 24"><path d="m10 14 4-4m-2-4 2-2a4.24 4.24 0 0 1 6 6l-3 3m-5 5-2 2a4.24 4.24 0 0 1-6-6l3-3"/></symbol>
+<symbol id="exNext" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+</svg>
+<main class="archive">
+<div class="exTop">
+<div><div class="exMeta"><i></i><span data-en="PAPER PLANE">KÂĞIT UÇAK</span> <b>/</b> <span data-en="COLLECTION 01">KOLEKSİYON 01</span></div>
+<h1 data-en="Explore">Keşfet</h1></div>
+<label class="exField"><svg aria-hidden="true"><use href="#exSearch"/></svg><input id="query" type="search" maxlength="120" autocomplete="off" placeholder="Film veya şehir ara" aria-label="Film veya şehir ara"></label>
+</div>
+<div class="exFilters" id="categories">
+<button data-category="all" aria-pressed="true" data-en="All">Tümü</button>
+<button data-category="film" aria-pressed="false" data-en="Full cuts">Tam filmler</button>
+<button data-category="clip" aria-pressed="false" data-en="Scenes">Sahneler</button>
+<button data-category="demo" aria-pressed="false" data-en="Demo">Tanıtım</button>
+<button data-category="saved" aria-pressed="false"><svg aria-hidden="true"><use href="#exSave"/></svg><span data-en="Saved">Kaydedilenler</span><b id="saveCount">0</b></button>
+</div>
+<div class="exGrid" id="grid"></div>
+<div id="empty" hidden><svg aria-hidden="true"><use href="#exSearch"/></svg><h2 id="emptyTitle"></h2><p id="emptyHint"></p><button id="clear" data-en="Show all">Tümünü göster</button></div>
+<p class="exSR" id="results" aria-live="polite"></p>
+</main>
+<template id="card">
+<article class="exCard">
+<a class="exWatch">
+<div class="exArt">
+<img alt="" decoding="async">
+<span class="exTag"></span>
+<span class="exLaunch"><svg aria-hidden="true"><use href="#exPlay"/></svg></span>
+<span class="exDuration"></span>
+</div>
+<h2></h2><p></p></a>
+<button class="exBookmark"><svg aria-hidden="true"><use href="#exSave"/></svg></button>
+</article>
+</template>
+<dialog id="cinema" aria-labelledby="filmName">
+<div class="exTitle"><div><div id="filmKind" class="exMeta"></div><h2 id="filmName"></h2></div>
+<button id="closePlayer" autofocus><svg aria-hidden="true"><use href="#exClose"/></svg></button></div>
+<video id="movie" controls playsinline preload="metadata"></video>
+<div class="exBottom">
+<p id="description"></p>
+<div class="exActions">
+<button id="keep" class="exBookmark"><svg aria-hidden="true"><use href="#exSave"/></svg><span></span></button>
+<button id="share"><svg aria-hidden="true"><use href="#exLink"/></svg><span data-en="Copy link">Linki kopyala</span></button>
+<button id="next"><span data-en="Next">Sıradaki</span><svg aria-hidden="true"><use href="#exNext"/></svg></button>
+</div>
+<input type="url" id="permalink" readonly aria-label="URL" hidden>
+<div role="status" id="playerStatus"></div>
+</div>
+</dialog>
+<div id="message" role="status"></div>
+<script src="club.js"></script>
+</body></html>
