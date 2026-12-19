@@ -1,6 +1,6 @@
 <!doctype html><html lang="tr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111212">
-<title>MATCHCUT — Kâğıt Uçak</title><link rel="icon" href="logo.svg"><link href="font.css" rel="stylesheet"><link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="club.css">
+<title>MATCHCUT — Kâğıt Uçak</title><link rel="icon" href="logo.svg"><link href="font.css" rel="stylesheet"><link rel="stylesheet" href="style.css?v=8"><link rel="stylesheet" href="club.css">
 </head><body>
 <div id="mcNav"><button id="how" data-en="How it works">Nasıl çalışır?</button><button id="lang">EN</button><button class="pill" id="network"><i></i><span id="net">Monad Testnet</span><span>↗</span></button></div>
 <main class="wrap">
@@ -29,9 +29,17 @@
 <button class="choice" id="A" aria-pressed="false"><span class="thumb"><img src="city.jpg" alt=""><em>A</em><small>0:05</small></span><span class="desc"><strong data-en="Tokyo Express">Tokyo treni</strong><span data-en="Tokyo, Japan">Tokyo, Japonya</span><span id="scoreA"></span></span><span class="circle" aria-hidden="true">▶</span></button>
 <button class="choice" id="B" aria-pressed="false"><span class="thumb"><img src="sea.jpg" alt=""><em>B</em><small>0:05</small></span><span class="desc"><strong data-en="Folded waves">Kâğıttan tekne</strong><span data-en="Aegean Sea">Ege Denizi</span><span id="scoreB"></span></span><span class="circle" aria-hidden="true">▶</span></button>
 </div>
-<button type="button" id="openVote" hidden data-en="Join a vote with a round link ↗">Tur bağlantısıyla oylamaya katıl ↗</button>
+<div id="tally" hidden>
+<div class="row"><b id="tallyA"></b><span id="tallyCount" aria-live="polite"></span><b id="tallyB"></b></div>
+<div class="split" aria-hidden="true"><i id="shareA"></i><i id="shareB"></i></div>
+</div>
+<div id="roundActions" hidden>
+<button type="button" id="openVote" data-en="Join a vote ↗">Oylamaya katıl ↗</button>
+<button type="button" id="hostRound" data-en="+ Host a round">+ Tur aç</button>
+</div>
 <div id="voteBar"><div class="ballot row" id="ballot" hidden><span id="selection" aria-live="polite"></span><span id="ballotTime"></span></div>
 <button id="action" class="primary" aria-describedby="note"></button><div class="foot" id="note" aria-live="polite"></div>
+<a id="voteProof" href="#" target="_blank" rel="noopener noreferrer" hidden data-en="View my vote on Monad ↗">Oyumu Monad’da gör ↗</a>
 <div id="cutTools" hidden>
 <button id="saveCut" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/></svg><span id="saveLabel"></span></button>
 <button id="shareCut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l4-4 4 4m-4-4v11M6 10H4v11h16V10h-2"/></svg><span data-en="Share cut">Filmi paylaş</span></button>
@@ -46,7 +54,7 @@
 <strong data-en="Tokyo won 2–1">Tokyo 2–1 kazandı</strong>
 <span data-en="3 demo wallets · 0.01 test MON paid">3 demo cüzdanı · 0,01 test MON ödendi</span></span>
 <span class="receiptLink" data-en="View receipt ↗">Makbuzu gör ↗</span></a>
-<button id="guestConnect" data-en="Host or join a round ↗">Tur aç veya katıl ↗</button>
+<button id="guestConnect" data-en="How voting works →">Oylama nasıl işliyor? →</button>
 </section>
 <section class="bottom row" id="roundBar"><div><span class="baricon">///</span><b id="where"></b><span id="netnote"></span></div><div class="row"><button id="share" hidden data-en="Copy round link">Tur linkini kopyala</button><button id="more" data-en="Round details ↗">Tur kaydı ↗</button><button id="reset" hidden data-en="New rehearsal">Yeni prova</button></div></section>
 <section id="afterCut">
@@ -59,4 +67,4 @@
 <details id="story"><summary data-en="The last frame is your first.">Son kare artık senin.</summary><p id="storyText" data-en="Start with the last frame of the opening. Make a five-second continuation in 16:9. Keep the small white plane moving from left to right. This pilot has two preselected clips and no public uploads.">Açılışın son karesini al. Küçük beyaz uçağın soldan sağa hareketini koruyarak beş saniyelik yatay bir devam çek. Bu pilot turda önceden seçilmiş iki klip var. Herkese açık klip yükleme kapalı.</p><a download href="intro.mp4" data-en="Download the opening ↓">Açılışı indir ↓</a> <a download href="last.jpg" data-en="Get the last frame ↓">Son kareyi indir ↓</a></details>
 </main>
 <dialog id="modal"><div class="row dialoghead"><h2 id="dt"></h2><button id="close" aria-label="Close">×</button></div><div id="body"></div><p class="error" id="derr" role="alert"></p></dialog>
-<div id="toast" role="alert"></div><script src="ethers.umd.min.js"></script><script src="wallet.js?v=7"></script><script src="setup.js?v=6"></script><script src="player.js"></script><script src="app.js?v=7"></script><script src="club.js"></script></body></html>
+<div id="toast" role="alert"></div><script src="ethers.umd.min.js"></script><script src="wallet.js?v=7"></script><script src="setup.js?v=8"></script><script src="player.js"></script><script src="app.js?v=8"></script><script src="club.js"></script></body></html>
