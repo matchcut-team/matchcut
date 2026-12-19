@@ -284,5 +284,5 @@
  language()
  if(practice||watching)startRead()
  setInterval(timer,300)
- setInterval(()=>refresh(),watching?6500:2500)
+ setInterval(()=>refresh(),practice?2500:15000)
 })()
