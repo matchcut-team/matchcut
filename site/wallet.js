@@ -20,7 +20,7 @@
   // An isolated, read-only RPC client. Never use an injected provider for a spectator.
   const methods = new Set(['eth_chainId','eth_getBlockByNumber','eth_getCode','eth_call','eth_getLogs','eth_getTransactionReceipt'])
   let requestID = 0, pool = []
-  const endpoints=['https://testnet-rpc.monad.xyz','https://rpc-testnet.monadinfra.com','https://monad-testnet.drpc.org','https://rpc.ankr.com/monad_testnet']
+  const endpoints=['https://testnet-rpc.monad.xyz','https://rpc-testnet.monadinfra.com']
   function readRPC({method,params}) {
     check(methods.has(method),'Yalnızca okuma işlemleri yapılabilir.')
     return new Promise((resolve,reject)=>{
@@ -74,9 +74,10 @@
     const wallet = window.ethereum
     check(wallet?.request, 'Tarayıcı cüzdanı bulunamadı.')
     check(E, 'ethers yüklenemedi.')
-    const chainId = await ensureChain(wallet)
+    // Ask for the account first: some wallets refuse a chain switch from a site that is not connected yet.
     const [first] = await wallet.request({method:'eth_requestAccounts'})
     check(first, 'Cüzdan bağlantısını onayla.')
+    const chainId = await ensureChain(wallet)
     const account = E.getAddress(first)
     const s = {wallet,account,chainId}
     await loadArtifact()
