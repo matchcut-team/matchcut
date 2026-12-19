@@ -30,9 +30,9 @@ We chose [Monad](https://docs.monad.xyz/introduction/monad-for-developers) becau
 
 Open the [web app](https://matchcut-team.github.io/matchcut/) with an injected wallet on [Monad Testnet](https://docs.monad.xyz/developer-essentials/testnet). Use test MON for the prize and network fees. Mainnet is disabled.
 
-1. Open **Monad Testnet → Connect wallet → Create a new round**. Enter two distinct creator addresses in A/B order. Confirm the amount, duration and recipients before deployment. The deployment block starts the clock.
-2. Use **Copy round link**. Voters open that link, connect a wallet and select **Join round**. Votes must reach the chain before the deadline.
-3. For spectators, append `&watch=1` to the `?round=0x…` link. After settlement, append `&tx=0x…` with the payout transaction hash for direct receipt verification.
+1. Select **Host a round → Connect wallet**. Enter two distinct creator addresses in A/B order. Confirm the amount, duration and recipients before deployment. The deployment block starts the clock.
+2. Use **Copy round link**. Anyone can open this invitation or paste it into **Join a vote → View round** on the public site to check the tally without connecting a wallet.
+3. While the round is open, select a cut, **Connect to vote**, then **Vote**. Confirm the transaction in your wallet before the deadline. The site checks the receipt before marking the vote. Do not connect if your wallet flags the site.
 
 ## Run locally
 
@@ -49,6 +49,7 @@ Run the [HTTP tests](scripts/test-practice.mjs) and [contract tests](chain/READM
 
 ```sh
 node scripts/test-practice.mjs
+node scripts/test-wallet.cjs
 cd chain
 npm ci --ignore-scripts
 npm run build

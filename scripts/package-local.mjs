@@ -24,7 +24,7 @@ const source = [
   'chain/README.md', 'chain/Matchcut.sol', 'chain/compile.mjs', 'chain/test.mjs',
   'chain/package.json', 'chain/package-lock.json', 'chain/artifact.json',
   // The earlier Canvas proof renderer overwrites the final clips. Ship only the browser checks.
-  'scripts/screens.cjs', 'scripts/test-practice.mjs', 'scripts/package-local.mjs',
+  'scripts/screens.cjs', 'scripts/test-practice.mjs', 'scripts/test-wallet.cjs', 'scripts/package-local.mjs',
   ...site.map(name => 'site/' + name)
 ]
 if (existsSync(join(root, 'LICENSE'))) source.push('LICENSE')

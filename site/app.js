@@ -57,22 +57,29 @@
   return d.state
  }
  function install(s){
-  if(s && state && s.address===state.address && !s.txHash && state.txHash && state.finalized===s.finalized && state.paid===s.paid){
+  if(s && state && s.address===state.address && s.chainId===state.chainId && s.account===state.account && !s.txHash && state.txHash && state.finalized===s.finalized && state.paid===s.paid){
    Object.assign(s,{txHash:state.txHash,blockNumber:state.blockNumber,event:state.event})
   }
   if(!s||!state||state.address!==s.address||state.now!==s.now)elapsed=performance.now()
   state=s;render()
  }
- function setup(){
-  window.openSetup({en,pop,linked,digests,ready:s=>{
-   ++epoch;practice=false;guest=false;watching=false;watchError='';linked=s.address;busy=false;initializing=false
-   const url=new URL(location.href);url.searchParams.delete('guest');url.searchParams.delete('watch');url.searchParams.delete('tx');url.searchParams.set('round',linked);history.replaceState({},'',url)
+ function setup(host=false){
+  const target=host||watching&&!state?null:linked
+  window.openSetup({en,pop,linked:target,host,digests,ready:(s,readOnly=false)=>{
+   ++epoch;practice=false;guest=false;watching=readOnly;watchError='';linked=s.address;busy=false;initializing=false
+   const url=new URL(location.href)
+   for(const key of ['guest','watch','tx'])url.searchParams.delete(key)
+   url.searchParams.set('round',linked)
+   if(watching)url.searchParams.set('watch','1')
+   if(watching&&s.txHash)url.searchParams.set('tx',s.txHash)
+   history.replaceState({},'',url)
    modal.close();install(s)
   }})
  }
  $('network').onclick=()=>watching?details():setup()
  $('openVote').onclick=()=>setup()
- $('guestConnect').onclick=setup
+ $('hostRound').onclick=()=>setup(true)
+ $('guestConnect').onclick=()=>$('how').click()
  const cutId=()=>choice===0?'filmA':'filmB'
  function saved(){
   try{
@@ -146,14 +153,14 @@
   txt('status',!s?(practice?t('Hazır','Ready'):'—'):s.finalized?t('Bitti','Final'):n?clock(n):t('Kapandı','Closed'))
   const button={
    loading:t('Tur doğrulanıyor…','Verifying round…'),retry:t('Yeniden dene','Try again'),
-   join:n?t('Cüzdanla katıl  →','Join with wallet  →'):t('Cüzdanla aç  →','Open with wallet  →'),
+   join:n?t('Oy için cüzdanı bağla  →','Connect to vote  →'):t('Sonuçlandırmak için bağlan  →','Connect to finalize  →'),
    start:t('Oylamayı başlat  →','Start voting  →'),connect:t('Cüzdanı bağla  →','Connect wallet  →'),
-   pick:t('Önce bir sahne seç','Choose a cut first'),vote:t('Oy ver','Vote')+'   ·   '+(choice===0?'A':'B'),
+   pick:t('Önce bir sahne seç','Choose a cut first'),vote:t('Oy ver','Vote')+'   ·   '+name(choice),
    wait:t('Oy kaydedildi  ✓','Vote recorded  ✓'),finalize:t('Turu sonuçlandır  →','Finalize round  →'),
    replay:t('Kazanan filmi izle  ▶','Watch winning film  ▶'),details:t('İade kaydını gör','View refund record'),
    claim:t('Ödülü al','Collect prize')
   }
-  txt('action',busy?t('İşlem sürüyor…','Working…'):button[op])
+  txt('action',busy?t('İşlem onayı bekleniyor…','Waiting for confirmation…'):button[op])
   $('action').disabled=initializing||busy||op==='wait'||op==='pick'
   $('network').disabled=$('reset').disabled=busy
   for(const id of ['A','B','nextA','nextB'])$(id).disabled=busy
@@ -161,7 +168,7 @@
   const chosen=choice===null?'':['A','B'][choice]
   const tie=s?.finalized && pick(s)===null
   const badge=s?.finalized?(tie?t('Beraberlik','Tie'):t('Kazanan','Winner')+' · '+name(pick(s))):
-    s?.hasVoted?(voted?t('Verdiğin oy','Your vote')+' · '+voted+'  /  '+name(voted==='A'?0:1):t('Oyun kaydedildi.','Vote recorded.')):
+    s?.hasVoted?(voted?t('Verdiğin oy','Your vote')+' · '+voted+'  /  '+name(voted==='A'?0:1):t('Oy onaylandı.','Vote recorded.')):
     chosen?t('Seçili final','Your pick')+' · '+chosen+'  /  '+name(choice):t('Bir final seç','Pick an ending')
   $('ballot').hidden=!chosen&&!s
   txt('selection',badge)
@@ -169,26 +176,40 @@
   const info=watching&&!s?(watchError||t('Sözleşme ve klipler kontrol ediliyor.','Checking contract and clips.')):
    watching&&watchError?watchError:
    watching&&s.receiptUnavailable?t('Tur doğrulandı. İşlem makbuzu doğrulanamadı.','Round verified. Receipt not verified.'):
-   watching&&!s.finalized?(n?t('İzleme modu · Oy vermek için cüzdanla katıl.','Watching · Join with a wallet to vote.'):t('Sonuçlandırma bekleniyor.','Waiting for finalization.')):
+   watching&&!s.finalized?(n?t('İzlemek ücretsiz. Oy için test MON gerekir.','Free to watch. Voting requires test MON.'):t('Oylama kapandı. Herkes sonucu açıklayabilir.','Voting closed. Anyone can finalize.')):
    !s?(practice?(choice===null?t('25 sn yerel prova · Cüzdan gerekmez','25s local rehearsal · No wallet needed'):t('25 sn süre · Sonraki adımda oyunu onayla.','Starts a 25s round. Confirm your vote next.')):t('Oy vermek için test cüzdanını bağla.','Connect a test wallet to vote.')):
    s.finalized?(s.paid?(tie?t('Ödül iade edildi.','Prize refunded.'):t('Ödül aktarıldı.','Prize sent.')):t('Ödeme bekliyor.','Payment pending.')):
    !n?t('Oylama kapandı. Sonucu herkes açıklayabilir.','Voting closed. Anyone can finalize.'):
-   s.hasVoted?t('Süre bitince sonucu açıkla.','Finalize after the countdown.'):t('Her adres bir kez oy verebilir.','One vote per address.')
+   s.hasVoted?t('Süre dolunca turu sonuçlandırabilirsin.','You can finalize once voting closes.'):t('Tek oy hakkın var. Onaydan sonra değişmez.','One vote per wallet. You can’t change a confirmed vote.')
   txt('note',info)
  }
  function render(){
   const s=state,done=s?.finalized
   document.body.classList.toggle('isGuest',guest)
-  $('openVote').hidden=!guest
+  $('roundActions').hidden=!(guest||watching&&!s&&watchError)
+  $('tally').hidden=!s
+  if(s){
+   const total=s.votesA+s.votesB
+   const percent=total?Math.round(100*s.votesA/total):0
+   const label=n=>en?n+'%':'%'+n
+   txt('tallyA',total?'A  '+label(percent):'A')
+   txt('tallyB',total?label(100-percent)+'  B':'B')
+   txt('tallyCount',total?total+t(' oy',total===1?' vote':' votes'):t('Henüz oy yok','No votes yet'))
+   $('shareA').style.width=(total?100*s.votesA/total:0)+'%'
+   $('shareB').style.width=(total?100*s.votesB/total:0)+'%'
+  }
+  const showProof=s?.chainId===10143&&s.hasVoted&&s.event==='Voted'&&s.txHash&&!done
+  $('voteProof').hidden=!showProof
+  if(showProof)$('voteProof').href='https://testnet.monadvision.com/tx/'+s.txHash
   $('stats').hidden=guest
   $('cutStats').hidden=$('pilot').hidden=!guest
   $('roundBar').hidden=guest
   $('cutTools').hidden=!guest||choice===null
   list()
-  txt('question',watching&&!done?t('Turu izle','Watch the round'):done?t('Tur sonucu','Round result'):t('Finali sen seç','Choose the ending'))
-  txt('lead',guest?t('İki finali dene. Oy vermek için açık bir turun bağlantısı gerekir.','Preview either ending, then watch the full film with your pick.'):done?t('İki sahneyi de tekrar izleyebilirsin.','Replay either ending below.'):
+  txt('question',done?t('Tur sonucu','Round result'):s?.hasVoted?t('Oy onaylandı','Vote recorded'):watching?t('Film oylaması','Film vote'):t('Finali sen seç','Choose the ending'))
+  txt('lead',guest?t('Uçak trene mi dönüşsün, tekneye mi? İki finali de izle. Oy için tur bağlantını aç.','Train or boat? Preview both endings. Open a round invitation to vote.'):done?t('Oylama kapandı. İki finali de izleyebilirsin.','Voting is closed. Watch either ending.'):
    watching?t('İki sahneyi de izle. Oylar ve sonuç ağdan gelir.','Watch both cuts. Votes and results come from the network.'):
-   s?.hasVoted?t('Sahneleri tekrar izlemek oyunu değiştirmez.','Replaying the clips won’t change your vote.'):
+   s?.hasVoted?t('İki sahneyi de tekrar izleyebilirsin. Verdiğin oy aynı kalır.','Replaying the clips won’t change your vote.'):
    t('İzlemek için bir final seç. “Oy ver” ile onayla.','Tap a card to preview. Press “Vote” to confirm.'))
   txt('net',practice?t('Yerel prova','Local demo'):s?.chainId===31337?t('Yerel test','Local test'):'Monad Testnet')
   txt('prize',s?amount(s):practice?t('0,01 test birimi','0.01 test units'):'—')
@@ -202,6 +223,7 @@
    const n=s?.['votes'+k]
    $(k).classList.toggle('voted',ballot(s)===k)
    $(k).classList.toggle('won',!!done&&pick(s)===i)
+   $(k).setAttribute('aria-describedby','score'+k)
    txt('score'+k,s?n+t(' oy',n===1?' vote':' votes'):'')
   }
   const result=$('result')
@@ -231,13 +253,16 @@
    if(op==='start')await verify(s)
    if(op==='claim')s.recipient=value
    if(token!==epoch)return
-   if(op==='vote'&&s.hasVoted){put(record(s),value===0?'A':'B');toast(t('Oy zincirde doğrulandı · ','Vote confirmed · ')+name(value))}
+   if(op==='vote'&&s.hasVoted)put(record(s),value===0?'A':'B')
    if(op==='reset'){choice=null;Film.reset()}
    install(s)
    if(op==='finalize' && pick(s)!==null){
     choice=pick(s);render();Film.winner(choice,s.winner)
    }
-  }catch(e){toast(String(e.shortMessage||e.message).slice(0,200))}
+  }catch(e){
+   const cancelled=e.code===4001||e.code==='ACTION_REJECTED'||e.data?.originalError?.code===4001
+   toast(cancelled?t('İşlem iptal edildi.','Request cancelled.'):String(e.shortMessage||e.message).slice(0,200))
+  }
   finally{if(token===epoch){busy=false;timer()}}
  }
  $('action').onclick=()=>{
@@ -256,7 +281,7 @@
  $('share').onclick=async()=>{
   const url=new URL(location.href)
   if(state?.chainId===10143)url.searchParams.set('watch','1')
-  if(watching && state?.txHash && state.paid)url.searchParams.set('tx',state.txHash)
+  if(state?.txHash && state.paid)url.searchParams.set('tx',state.txHash)
   try{await navigator.clipboard.writeText(url.href);toast(t('Tur bağlantısı kopyalandı.','Round link copied.'))}
   catch{pop(t('Tur bağlantısı','Round link'));$('body').append(el('code',url.href))}
  }
@@ -328,7 +353,8 @@
    if(watching){
     if(!ethers.isAddress(linked))throw Error(t('Geçerli bir tur adresi gerekli.','A valid round address is required.'))
     if(initial||!checkedClips)checkedClips=await digests()
-    s=await net.observe(linked,checkedClips.city,checkedClips.sea,params.get('tx'))
+    s=await net.observe(linked,checkedClips.city,checkedClips.sea,new URL(location.href).searchParams.get('tx'))
+    if(token!==epoch)return
     watchError=''
    }else{
     s=practice?await api():await net.read()
@@ -347,7 +373,7 @@
  }
  function startRead(){
   if(refreshing)return
-  initializing=true;watchError='';timer()
+  initializing=true;watchError='';render()
   refresh(true).finally(()=>{initializing=false;timer()})
  }
  language()
