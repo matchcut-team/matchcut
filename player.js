@@ -24,8 +24,8 @@
     label($('chapterTitle'),long?tr('DÜNYA TURU','WORLD TOUR'):tr('BÖLÜM 01','EPISODE 01'))
     document.title='MATCHCUT — '+tr('Kâğıt Uçak','Paper Plane')+(long?tr(' · Dünya Turu',' · World Tour'):'')
     label($('storyText'),long?tr(
-      'Küçük beyaz uçak Kayseri’den kalkıyor. Venedik, Paris ve Londra’dan geçip New York’a varıyor. New York’taki son kareden başla. Uçağın hareketini soldan sağa sürdürerek 16:9 formatında beş saniyelik bir final çek. Bu turda iki hazır klip yarışıyor. Yeni yüklemeler kapalı.',
-      'The little white plane flies from Kayseri to New York via Venice, Paris and London. Start with the last frame in New York. Keep the plane moving left to right in a five-second, 16:9 ending. This round has two preselected clips. Uploads are closed.'
+      'Küçük beyaz uçak Kayseri’den kalkıyor. Aynı kâğıt Venedik’te gondol, Paris’te Eyfel Kulesi, Londra’da otobüs, New York’ta taksi oluyor. Sonra yeniden uçuyor. New York’taki son kareden başla. Uçağın hareketini soldan sağa sürdürerek 16:9 formatında beş saniyelik bir final çek. Bu turda iki hazır klip yarışıyor. Yeni yüklemeler kapalı.',
+      'From Kayseri, a single sheet folds into a Venetian gondola, the Eiffel Tower, a London bus and a New York taxi before taking flight again. Start with the last frame in New York. Keep the plane moving left to right in a five-second, 16:9 ending. This round has two preselected clips. Uploads are closed.'
     ):tr(originalStory,$('storyText').dataset.en))
     for(const [i,k] of ['A','B'].entries()){
       label($(k).querySelector('small'),clock(Math.round(duration(cuts[i]))).replace(/^0/,''))
@@ -54,16 +54,16 @@
       })
     }
     scene.dataset.clock=clock(current()+.001)
-    const pos=opening?4*intro.currentTime/duration(intro):4+active.currentTime/duration(active)
+    const pos=opening?Math.min(4,4*intro.currentTime/12.166667):4+active.currentTime/duration(active)
     const leg=opening?Math.min(3,Math.floor(pos)):4
     const done=finished || active.ended
-    const names=done?cities[leg+1]:cities[leg]+' → '+cities[leg+1]
+    const names=(done||opening&&pos>=4)?cities[leg+1]:cities[leg]+' → '+cities[leg+1]
     label(scene,preview?tr('ÖNİZLEME   ','PREVIEW   ')+(city?'A   /   TOKYO':tr('B   /   EGE','B   /   AEGEAN')):'0'+(leg+1)+' / 0'+(cities.length-1)+'   '+names.toLocaleUpperCase(en?'en-US':'tr-TR'))
     label($('captionTitle'),opening?tr('Açılış · Dünya Turu','Opening · World Tour'):ending)
     for(let i=0;i<cities.length;i++){
       const stop=route.children[2*i]
       stop.classList.toggle('passed',i<=pos)
-      stop.classList.toggle('here',i===(done?leg+1:leg))
+      stop.classList.toggle('here',i===((done||opening&&pos>=4)?leg+1:leg))
       if(i)route.children[2*i-1].style.setProperty('--step',Math.max(0,Math.min(1,pos-i+1)))
     }
   }
